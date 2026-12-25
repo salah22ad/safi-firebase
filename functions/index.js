@@ -1,7 +1,7 @@
 const admin = require("firebase-admin");
 admin.initializeApp();
 
-const { resolveEmployeeLogin, assignEmployeeCode } = require("./src/employeeAuth");
+const { resolveEmployeeLogin, assignEmployeeCode, saveEmployee } = require("./src/employeeAuth");
 const { closeFiscalYear } = require("./src/fiscalYear");
 const { reverseJournalEntry } = require("./src/journalReversal");
 
@@ -9,3 +9,4 @@ exports.resolveEmployeeLogin = resolveEmployeeLogin;
 exports.assignEmployeeCode = assignEmployeeCode;
 exports.closeFiscalYear = closeFiscalYear;
 exports.reverseJournalEntry = reverseJournalEntry;
+exports.saveEmployee = saveEmployee;

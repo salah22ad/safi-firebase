@@ -117,3 +117,130 @@ exports.assignEmployeeCode = onCall(async (request) => {
 
   return { ok: true, companyId, memberUid, employeeCode: newCode };
 });
+
+/**
+ * حفظ أو تحديث بيانات الموظف ذرّياً على الخادم مع التحقق من تفرد البريد والهاتف وemployeeCode
+ * والكتابة الآمنة في employee_login_index وemployee_codes (المغلقة أمام العميل).
+ */
+exports.saveEmployee = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Authentication required");
+  }
+  const companyId = String(request.data?.companyId || "").trim();
+  const memberId = String(request.data?.memberId || "").trim();
+  const isEditMode = Boolean(request.data?.isEditMode);
+  const memberData = (request.data?.memberData && typeof request.data.memberData === "object")
+    ? request.data.memberData
+    : null;
+  const emailKey = String(request.data?.emailKey || "").trim();
+  const phoneKey = String(request.data?.phoneKey || "").trim();
+  const oldEmailKey = String(request.data?.oldEmailKey || "").trim();
+  const oldPhoneKey = String(request.data?.oldPhoneKey || "").trim();
+  const employeeCode = normalizeCode(request.data?.employeeCode || (memberData && memberData.employeeCode) || "EMP");
+  const passwordHash = String(request.data?.passwordHash || (memberData && memberData.passwordHash) || "");
+  const isActive = memberData && memberData.isActive === false ? false : true;
+  const branchId = String(request.data?.branchId || "").trim();
+
+  if (!companyId || !memberId || !memberData) {
+    throw new HttpsError("invalid-argument", "companyId, memberId and memberData are required");
+  }
+  if (!emailKey && !phoneKey) {
+    throw new HttpsError("invalid-argument", "emailKey or phoneKey is required");
+  }
+
+  const compRef = db.collection("companies").doc(companyId);
+  const callerSnap = await compRef.collection("members").doc(request.auth.uid).get();
+  const caller = callerSnap.data() || {};
+  const isAllowed = callerSnap.exists && caller.isActive === true &&
+    (caller.role === "owner" || caller.role === "admin" || caller.permissions?.canManageUsers === true);
+  if (!isAllowed) {
+    throw new HttpsError("permission-denied", "Only owner/admin/canManageUsers can save employees");
+  }
+
+  const result = await db.runTransaction(async (tx) => {
+    const emailIdxRef = emailKey ? db.collection("employee_login_index").doc(emailKey) : null;
+    const phoneIdxRef = phoneKey ? db.collection("employee_login_index").doc(phoneKey) : null;
+    const codeRef = compRef.collection("employee_codes").doc(employeeCode);
+
+    const [emailSnap, phoneSnap, codeSnap] = await Promise.all([
+      emailIdxRef ? tx.get(emailIdxRef) : Promise.resolve(null),
+      phoneIdxRef ? tx.get(phoneIdxRef) : Promise.resolve(null),
+      tx.get(codeRef)
+    ]);
+
+    const ownedByOther = (snap) => {
+      if (!snap || !snap.exists) return false;
+      const d = snap.data() || {};
+      return !(String(d.companyId || "") === companyId && String(d.memberId || d.uid || "") === memberId);
+    };
+
+    if (ownedByOther(emailSnap)) {
+      return { ok: false, status: "CONFLICT_EMAIL" };
+    }
+    if (ownedByOther(phoneSnap)) {
+      return { ok: false, status: "CONFLICT_PHONE" };
+    }
+    if (codeSnap.exists) {
+      const existingUid = String((codeSnap.data() || {}).uid || "").trim();
+      if (existingUid && existingUid !== memberId) {
+        return { ok: false, status: "CONFLICT_CODE" };
+      }
+    }
+
+    const now = admin.firestore.FieldValue.serverTimestamp();
+    const memberRef = compRef.collection("members").doc(memberId);
+
+    const payload = {
+      ...memberData,
+      uid: memberId,
+      memberId,
+      employeeCode,
+      isActive,
+      updatedAt: now,
+      serverUpdatedAt: now
+    };
+    if (!isEditMode) {
+      if (branchId && !Array.isArray(payload.branchIds)) {
+        payload.branchIds = [branchId];
+      }
+      payload.max_devices = Math.max(1, Number(payload.max_devices || 1));
+      payload.createdAt = now;
+    }
+
+    tx.set(memberRef, payload, { merge: true });
+
+    if (emailIdxRef) {
+      tx.set(emailIdxRef, {
+        companyId,
+        memberId,
+        uid: memberId,
+        identifierType: "EMAIL",
+        passwordHash,
+        isActive,
+        serverUpdatedAt: now
+      }, { merge: true });
+    }
+    if (phoneIdxRef) {
+      tx.set(phoneIdxRef, {
+        companyId,
+        memberId,
+        uid: memberId,
+        identifierType: "PHONE",
+        passwordHash,
+        isActive,
+        serverUpdatedAt: now
+      }, { merge: true });
+    }
+    if (isEditMode && oldEmailKey && oldEmailKey !== emailKey) {
+      tx.delete(db.collection("employee_login_index").doc(oldEmailKey));
+    }
+    if (isEditMode && oldPhoneKey && oldPhoneKey !== phoneKey) {
+      tx.delete(db.collection("employee_login_index").doc(oldPhoneKey));
+    }
+    tx.set(codeRef, { uid: memberId, updatedAt: now }, { merge: true });
+
+    return { ok: true, status: "OK", companyId, memberId, employeeCode };
+  });
+
+  return result;
+});
