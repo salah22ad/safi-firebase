@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function memberDoc(companyId) {
+      return get(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid));
+    }
+
+    function isActiveMember(companyId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid))
+        && memberDoc(companyId).data.isActive == true;
+    }
+
+    function isOwnerOrAdmin(companyId) {
+      return isActiveMember(companyId)
+        && (memberDoc(companyId).data.role == 'owner'
+            || memberDoc(companyId).data.role == 'admin'
+            || memberDoc(companyId).data.permissions.canManageUsers == true);
+    }
+
+    // حسابات المستخدمين
+    match /users/{uid} {
+      allow read, create, update: if isSelf(uid);
+      allow delete: if false;
+    }
+
+    // فهرس دخول الموظفين: محمي بالكامل — الوصول عبر Cloud Function فقط
+    match /employee_login_index/{lookupKey} {
+      allow read, write: if false;
+    }
+
+    // الضيوف
+    match /guests/{guestUid} {
+      allow read, write: if isSignedIn();
+    }
+
+    // الشركات المعزولة
+    match /companies/{companyId} {
+      allow read: if isActiveMember(companyId);
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwnerOrAdmin(companyId);
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow read: if isActiveMember(companyId);
+        allow create: if isOwnerOrAdmin(companyId)
+          || (isSelf(memberId) && request.resource.data.role == 'owner');
+        allow update: if isOwnerOrAdmin(companyId) || isSelf(memberId);
+        allow delete: if isOwnerOrAdmin(companyId);
+      }
+
+      match /employee_codes/{code} {
+        allow read: if isActiveMember(companyId);
+        allow write: if isOwnerOrAdmin(companyId);
+      }
+
+      match /branches/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /warehouses/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /currencies/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /boxes/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /accounts/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /products/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /product_units/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /partners/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /sales/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /purchases/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /returns/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /vouchers/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /stock_movements/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+      match /sync_beacons/{id} {
+        allow read, write: if isActiveMember(companyId);
+      }
+
+      // القيود اليومية: إنشاء فقط من العميل، العكس والتعديل يتم عبر Cloud Function
+      match /journal_entries/{entryId} {
+        allow read, create: if isActiveMember(companyId);
+        allow update, delete: if false;
+      }
+
+      // إقفال السنة المالية ولقطات الأرصدة: قراءة للعضو، الكتابة عبر Cloud Function فقط
+      match /fiscal_years/{yearId} {
+        allow read: if isActiveMember(companyId);
+        allow write: if false;
+      }
+      match /balance_snapshots/{snapId} {
+        allow read: if isActiveMember(companyId);
+        allow write: if false;
+      }
+
+      // السجلات والتنبيهات
+      match /audit_logs/{logId} {
+        allow read: if isOwnerOrAdmin(companyId);
+        allow create: if isActiveMember(companyId);
+        allow update, delete: if false;
+      }
+      match /notifications/{notifId} {
+        allow read, create, update: if isActiveMember(companyId);
+        allow delete: if isOwnerOrAdmin(companyId);
+      }
+    }
+  }
+}
