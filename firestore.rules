@@ -27,6 +27,21 @@ service cloud.firestore {
             || memberDoc(companyId).data.permissions.canManageUsers == true);
     }
 
+    // Only the initial atomic company + owner batch may use this exception.
+    function creatingCompany(companyId) {
+      let company = /databases/$(database)/documents/companies/$(companyId);
+      return isSignedIn() && !exists(company)
+        && getAfter(company).data.ownerUid == request.auth.uid;
+    }
+
+    function creatingOwner(companyId) {
+      let member = /databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid);
+      return creatingCompany(companyId) && !exists(member)
+        && getAfter(member).data.uid == request.auth.uid
+        && getAfter(member).data.role == 'owner'
+        && getAfter(member).data.isActive == true;
+    }
+
     // حسابات المستخدمين
     match /users/{uid} {
       allow read, create, update: if isSelf(uid);
@@ -53,23 +68,33 @@ service cloud.firestore {
       match /members/{memberId} {
         allow read: if isActiveMember(companyId);
         allow create: if isOwnerOrAdmin(companyId)
-          || (isSelf(memberId) && request.resource.data.role == 'owner');
-        allow update: if isOwnerOrAdmin(companyId) || isSelf(memberId);
+          || (isSelf(memberId) && creatingCompany(companyId)
+              && request.resource.data.uid == memberId
+              && request.resource.data.role == 'owner'
+              && request.resource.data.isActive == true);
+        allow update: if isOwnerOrAdmin(companyId)
+          || (isSelf(memberId) && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['devices', 'lastLoginAt', 'updatedAt', 'serverUpdatedAt']));
         allow delete: if isOwnerOrAdmin(companyId);
       }
 
       match /employee_codes/{code} {
+        allow create: if code == 'MAN' && creatingOwner(companyId)
+          && request.resource.data.uid == request.auth.uid;
         allow read: if isActiveMember(companyId);
         allow write: if isOwnerOrAdmin(companyId);
       }
 
       match /branches/{id} {
+        allow create: if creatingOwner(companyId);
         allow read, write: if isActiveMember(companyId);
       }
       match /warehouses/{id} {
+        allow create: if creatingOwner(companyId);
         allow read, write: if isActiveMember(companyId);
       }
       match /currencies/{id} {
+        allow create: if creatingOwner(companyId);
         allow read, write: if isActiveMember(companyId);
       }
       match /boxes/{id} {
@@ -83,6 +108,17 @@ service cloud.firestore {
       }
       match /product_units/{id} {
         allow read, write: if isActiveMember(companyId);
+      }
+      match /contacts/{id} {
+        allow read: if isActiveMember(companyId);
+        allow create, update: if isActiveMember(companyId)
+          && request.resource.data.serverUpdatedAt == request.time;
+      }
+      // HR records include salaries. Login identities remain under members.
+      match /employees/{id} {
+        allow read: if isOwnerOrAdmin(companyId);
+        allow create, update: if isOwnerOrAdmin(companyId)
+          && request.resource.data.serverUpdatedAt == request.time;
       }
       match /partners/{id} {
         allow read, write: if isActiveMember(companyId);
@@ -103,6 +139,7 @@ service cloud.firestore {
         allow read, write: if isActiveMember(companyId);
       }
       match /sync_beacons/{id} {
+        allow create: if creatingOwner(companyId);
         allow read, write: if isActiveMember(companyId);
       }
 

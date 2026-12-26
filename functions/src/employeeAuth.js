@@ -2,6 +2,7 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 
 const db = admin.firestore();
+const passwordLogin = require("./passwordLogin");
 
 function normalizeCode(raw) {
   return String(raw || "").trim().toUpperCase();
@@ -12,6 +13,7 @@ function normalizeCode(raw) {
  * يُرجع customToken لتسجيل الدخول المباشر أو بيانات العضوية المحدودة بعد التحقق.
  */
 exports.resolveEmployeeLogin = onCall(async (request) => {
+  if (request.data?.lookupKey !== undefined) return passwordLogin(request.data);
   const companyId = String(request.data?.companyId || "").trim();
   const employeeCode = normalizeCode(request.data?.employeeCode);
   const verificationCode = String(request.data?.verificationCode || "").trim();
@@ -51,7 +53,7 @@ exports.resolveEmployeeLogin = onCall(async (request) => {
   }
 
   const member = memberSnap.data() || {};
-  if (member.verificationCode && String(member.verificationCode).trim() !== verificationCode) {
+  if (!verificationCode || !member.verificationCode || String(member.verificationCode).trim() !== verificationCode) {
     throw new HttpsError("permission-denied", "Invalid verification code");
   }
 
