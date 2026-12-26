@@ -1,0 +1,57 @@
+const {createHash, timingSafeEqual} = require("node:crypto");
+const admin = require("firebase-admin");
+
+const invalid = {status: "INVALID"};
+const profileFields = [
+  "name", "email", "phone", "roleCode", "employeeCode", "roleTitle",
+  "jobDescription", "employeeId", "defaultBoxId", "defaultStoreId",
+  "maxDiscountPercent", "permissions", "isActive"
+];
+
+// Match SecurityHelper.hashPassword for existing records. Never accept the
+// stored digest itself as a sign-in credential or return it to the client.
+module.exports = async function passwordLogin(data) {
+  const {lookupKey, password, deviceId, deviceMap} = data;
+  if (typeof lookupKey !== "string" || !/^(em|ph)_[a-f0-9]{64}$/.test(lookupKey) ||
+      typeof password !== "string" || !password.trim() || password.length > 4096 ||
+      typeof deviceId !== "string" || !/^[a-zA-Z0-9-]{1,128}$/.test(deviceId)) return invalid;
+
+  const db = admin.firestore();
+  const digest = createHash("sha256").update(password, "utf8").digest();
+  return db.runTransaction(async tx => {
+    const index = (await tx.get(db.collection("employee_login_index").doc(lookupKey))).data();
+    if (!index || !index.companyId || !index.memberId) return invalid;
+    const {companyId, memberId} = index;
+    const ref = db.collection("companies").doc(companyId).collection("members").doc(memberId);
+    const member = (await tx.get(ref)).data();
+    if (!member || member.uid !== memberId || member.role === "owner" ||
+        typeof member.passwordHash !== "string" || !/^[a-f0-9]{64}$/.test(member.passwordHash) ||
+        !timingSafeEqual(digest, Buffer.from(member.passwordHash, "hex"))) return invalid;
+
+    // An obsolete email/phone index must not authenticate a renamed member.
+    const identifier = lookupKey.startsWith("em_") ? member.email : member.phone;
+    if (!identifier || createHash("sha256").update(identifier).digest("hex") !== lookupKey.slice(3)) return invalid;
+    if (index.isActive !== true || member.isActive !== true || member.isDeleted) return {status:"DISABLED"};
+
+    const devices = member.devices || {};
+    const maxDevices = Number.isSafeInteger(member.max_devices) && member.max_devices > 0 ? member.max_devices : 1;
+    const activeDevices = Object.entries(devices).map(([id,d]) => ({
+      deviceId:id, deviceName:d?.deviceName || "Device", platform:d?.platform || "android"
+    }));
+    if (!Object.hasOwn(devices, deviceId) && activeDevices.length >= maxDevices) {
+      return {status:"LIMIT", maxDevices, activeDevices, targetDocPath:ref.path};
+    }
+    // A signing failure must abort registration. Only return the token after commit.
+    const role = member.role || "employee";
+    const customToken = await admin.auth().createCustomToken(memberId, {companyId, role});
+    const now = admin.firestore.FieldValue.serverTimestamp();
+    const text = v => typeof v === "string" ? v.slice(0,128) : "";
+    tx.set(ref, {devices:{[deviceId]:{
+      deviceId, deviceName:text(deviceMap?.deviceName) || "Android",
+      deviceModel:text(deviceMap?.deviceModel), appVersion:text(deviceMap?.appVersion),
+      platform:"android", lastSeenAt:now, lastSeenMs:Date.now()
+    }}, lastLoginAt:now}, {merge:true});
+    const memberData = Object.fromEntries(profileFields.filter(k => Object.hasOwn(member,k)).map(k => [k,member[k]]));
+    return {status:"OK", companyId, memberId, maxDevices, memberData, role, customToken};
+  });
+};
