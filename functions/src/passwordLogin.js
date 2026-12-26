@@ -1,4 +1,6 @@
 const {createHash, timingSafeEqual} = require("node:crypto");
+const {HttpsError} = require("firebase-functions/v2/https");
+const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 
 const invalid = {status: "INVALID"};
@@ -43,7 +45,20 @@ module.exports = async function passwordLogin(data) {
     }
     // A signing failure must abort registration. Only return the token after commit.
     const role = member.role || "employee";
-    const customToken = await admin.auth().createCustomToken(memberId, {companyId, role});
+    let customToken;
+    try {
+      customToken = await admin.auth().createCustomToken(memberId, {companyId, role});
+    } catch (error) {
+      const message = String(error.message || "");
+      let reason = "TOKEN_SIGNING";
+      if (/SERVICE_DISABLED|has not been used|API.*disabled/i.test(message)) {
+        reason = "SIGNING_API_DISABLED";
+      } else if (/signBlob/i.test(message) && /permission denied|denied on resource|PERMISSION_DENIED/i.test(message)) {
+        reason = "SIGNBLOB_DENIED";
+      }
+      logger.error("Employee token creation failed", {reason, code: error.code || "unknown"});
+      throw new HttpsError("failed-precondition", reason);
+    }
     const now = admin.firestore.FieldValue.serverTimestamp();
     const text = v => typeof v === "string" ? v.slice(0,128) : "";
     tx.set(ref, {devices:{[deviceId]:{
