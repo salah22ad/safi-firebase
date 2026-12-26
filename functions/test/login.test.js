@@ -18,6 +18,27 @@ test("employee registration, email and phone login, limits and disabled account"
   const emulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;
   if (emulator) assert.match(emulator, /^127\.0\.0\.1:\d+$/);
   const createToken = auth.createCustomToken.bind(auth);
+  // A legacy client sent EMP for every role. A rejected save has no login index.
+  for (const [role,code] of [["cashier","EMP"],["store_keeper","STR"],["accountant","ACC"]]) {
+    const id = randomUUID(), address = id+"@example.test", number = id.replace(/[^0-9]/g,"");
+    const key = "em_"+hash(address), phoneLookup = "ph_"+hash(number);
+    const save = employeeCode => saveEmployee.run({auth:{uid:"owner"},data:{
+      companyId,memberId:id,emailKey:key,phoneKey:phoneLookup,employeeCode,
+      memberData:{email:address,phone:number,passwordHash:hash(password),role,isActive:true}
+    }});
+    const signIn = lookupKey => resolveEmployeeLogin.run({data:{lookupKey,password,deviceId:"one"}});
+    if (code !== "EMP") {
+      assert.equal((await save("EMP")).status,"CONFLICT_CODE");
+      assert.equal((await signIn(key)).status,"INVALID");
+    }
+    assert.equal((await save(code)).status,"OK");
+    for (const lookup of [key,phoneLookup]) {
+      const result = await signIn(lookup);
+      assert.equal(result.status,"OK");
+      assert.equal(result.memberId,id);
+      assert.equal(result.role,role);
+    }
+  }
   const signer = t.mock.method(auth,"createCustomToken",async (id,claims) => {
     assert.equal(id,memberId);
     assert.equal(claims.companyId,companyId);
