@@ -211,7 +211,16 @@ exports.saveEmployee = onCall(async (request) => {
       payload.createdAt = now;
     }
 
+    // Derive the link on the server and clear stale links on reassignment.
+    const hrId = payload.employeeId;
+    if (Object.hasOwn(payload,"employeeId")) {
+      const hr = typeof hrId === "string" && hrId && !hrId.includes("/")
+        ? (await tx.get(compRef.collection("employees").doc(hrId))).data() : null;
+      payload.employeeAccountId = hr && !hr.isDeleted && typeof hr.accountId === "string" ? hr.accountId : null;
+    } else delete payload.employeeAccountId;
     tx.set(memberRef, payload, { merge: true });
+    tx.set(compRef.collection("sync_beacons").doc("master"),
+      {masterVer:admin.firestore.FieldValue.increment(1)},{merge:true});
 
     if (emailIdxRef) {
       tx.set(emailIdxRef, {

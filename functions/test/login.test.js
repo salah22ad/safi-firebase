@@ -41,6 +41,7 @@ test("employee registration, email and phone login, limits and disabled account"
       assert.equal(result.memberId,id);
       assert.equal(result.role,role);
       assert.equal(result.memberData.employeeAccountId,"gl-"+id);
+      assert.equal((await members.doc(id).get()).get("employeeAccountId"),"gl-"+id);
       assert.equal(result.memberData.baseSalary,undefined);
     }
   }

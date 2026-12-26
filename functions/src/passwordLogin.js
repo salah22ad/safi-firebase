@@ -67,6 +67,11 @@ module.exports = async function passwordLogin(data) {
     }
     const now = admin.firestore.FieldValue.serverTimestamp();
     const text = v => typeof v === "string" ? v.slice(0,128) : "";
+    if ((member.employeeAccountId || null) !== (employeeAccountId || null)) {
+      tx.set(ref,{employeeAccountId:employeeAccountId || null,serverUpdatedAt:now},{merge:true});
+      tx.set(ref.parent.parent.collection("sync_beacons").doc("master"),
+        {masterVer:admin.firestore.FieldValue.increment(1)},{merge:true});
+    }
     tx.set(ref, {devices:{[deviceId]:{
       deviceId, deviceName:text(deviceMap?.deviceName) || "Android",
       deviceModel:text(deviceMap?.deviceModel), appVersion:text(deviceMap?.appVersion),
