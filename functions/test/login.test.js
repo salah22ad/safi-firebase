@@ -15,10 +15,13 @@ test("employee registration, email and phone login, limits and disabled account"
   const members = admin.firestore().collection("companies").doc(companyId).collection("members");
   await members.doc("owner").set({role:"owner",isActive:true});
   const auth = admin.auth();
+  const emulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  if (emulator) assert.match(emulator, /^127\.0\.0\.1:\d+$/);
+  const createToken = auth.createCustomToken.bind(auth);
   const signer = t.mock.method(auth,"createCustomToken",async (id,claims) => {
     assert.equal(id,memberId);
     assert.equal(claims.companyId,companyId);
-    return "test-token";
+    return emulator ? createToken(id,claims) : "test-token";
   });
   const saved = await saveEmployee.run({auth:{uid:"owner"},data:{
     companyId,memberId,emailKey,phoneKey,employeeCode:"TEST",
@@ -27,12 +30,25 @@ test("employee registration, email and phone login, limits and disabled account"
   assert.equal(saved.status,"OK");
   const login = overrides => resolveEmployeeLogin.run({data:{lookupKey:emailKey,password,deviceId:"one",...overrides}});
   assert.equal((await login({password:"wrong"})).status,"INVALID");
-  signer.mock.mockImplementationOnce(async () => { throw new Error("Signing unavailable"); });
-  await assert.rejects(login({deviceId:"failed-device"}), /Signing unavailable/);
+  signer.mock.mockImplementationOnce(async () => { throw new Error("Permission iam.serviceAccounts.signBlob denied on resource"); });
+  await assert.rejects(login({deviceId:"failed-device"}), /SIGNBLOB_DENIED/);
   assert.equal((await members.doc(memberId).get()).data().devices, undefined);
   const ok = await login({});
   assert.equal(ok.status,"OK");
-  assert.equal(ok.customToken,"test-token");
+  if (emulator) {
+    const result = await fetch("http://" + emulator +
+      "/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=demo-login", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token:ok.customToken,returnSecureToken:true})
+    });
+    assert.equal(result.status,200);
+    const session = await auth.verifyIdToken((await result.json()).idToken);
+    assert.equal(session.uid,memberId);
+    assert.equal(session.companyId,companyId);
+    assert.equal(session.role,"cashier");
+  } else {
+    assert.equal(ok.customToken,"test-token");
+  }
   assert.equal(ok.memberData.email,email);
   assert.ok(!("passwordHash" in ok.memberData));
   assert.equal((await login({lookupKey:phoneKey})).status,"OK");
