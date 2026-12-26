@@ -201,6 +201,8 @@ exports.saveEmployee = onCall(async (request) => {
       updatedAt: now,
       serverUpdatedAt: now
     };
+    if (passwordHash) payload.passwordHash = passwordHash;
+    else delete payload.passwordHash;
     if (!isEditMode) {
       if (branchId && !Array.isArray(payload.branchIds)) {
         payload.branchIds = [branchId];
@@ -217,7 +219,7 @@ exports.saveEmployee = onCall(async (request) => {
         memberId,
         uid: memberId,
         identifierType: "EMAIL",
-        passwordHash,
+        passwordHash: admin.firestore.FieldValue.delete(),
         isActive,
         serverUpdatedAt: now
       }, { merge: true });
@@ -228,7 +230,7 @@ exports.saveEmployee = onCall(async (request) => {
         memberId,
         uid: memberId,
         identifierType: "PHONE",
-        passwordHash,
+        passwordHash: admin.firestore.FieldValue.delete(),
         isActive,
         serverUpdatedAt: now
       }, { merge: true });

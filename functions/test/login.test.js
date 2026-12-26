@@ -33,6 +33,8 @@ test("employee registration, email and phone login, limits and disabled account"
     }
     assert.equal((await save(code)).status,"OK");
     for (const lookup of [key,phoneLookup]) {
+      const index = await admin.firestore().collection("employee_login_index").doc(lookup).get();
+      assert.equal(index.get("passwordHash"),undefined);
       const result = await signIn(lookup);
       assert.equal(result.status,"OK");
       assert.equal(result.memberId,id);

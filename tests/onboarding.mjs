@@ -12,6 +12,9 @@ try {
   await env.clearFirestore();
   const db = env.authenticatedContext("alice").firestore();
   const other = env.authenticatedContext("bob").firestore();
+  await assertSucceeds(setDoc(doc(db,"guests/alice"),{guestUid:"alice"}));
+  await assertFails(setDoc(doc(other,"guests/alice"),{guestUid:"alice"}));
+  await assertFails(getDocFromServer(doc(other,"guests/alice")));
   const path = "companies/shop";
   const batch = writeBatch(db);
   const owner = {uid:"alice", role:"owner", isActive:true};
