@@ -24,7 +24,7 @@ test("employee registration, email and phone login, limits and disabled account"
     const key = "em_"+hash(address), phoneLookup = "ph_"+hash(number);
     const save = employeeCode => saveEmployee.run({auth:{uid:"owner"},data:{
       companyId,memberId:id,emailKey:key,phoneKey:phoneLookup,employeeCode,
-      memberData:{email:address,phone:number,passwordHash:hash(password),role,isActive:true}
+      memberData:{employeeId:id,email:address,phone:number,passwordHash:hash(password),role,isActive:true}
     }});
     const signIn = lookupKey => resolveEmployeeLogin.run({data:{lookupKey,password,deviceId:"one"}});
     if (code !== "EMP") {
@@ -32,6 +32,7 @@ test("employee registration, email and phone login, limits and disabled account"
       assert.equal((await signIn(key)).status,"INVALID");
     }
     assert.equal((await save(code)).status,"OK");
+    await members.parent.collection("employees").doc(id).set({accountId:"gl-"+id,baseSalary:90});
     for (const lookup of [key,phoneLookup]) {
       const index = await admin.firestore().collection("employee_login_index").doc(lookup).get();
       assert.equal(index.get("passwordHash"),undefined);
@@ -39,6 +40,8 @@ test("employee registration, email and phone login, limits and disabled account"
       assert.equal(result.status,"OK");
       assert.equal(result.memberId,id);
       assert.equal(result.role,role);
+      assert.equal(result.memberData.employeeAccountId,"gl-"+id);
+      assert.equal(result.memberData.baseSalary,undefined);
     }
   }
   const signer = t.mock.method(auth,"createCustomToken",async (id,claims) => {

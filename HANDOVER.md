@@ -47,3 +47,9 @@
 اعتماد فهرس للدلالة فقط، وإزالة نسخة التجزئة من البريد والهاتف عند حفظ العضو مع الإبقاء على مصادقة العضو الحالية. ربط مستند الضيف بهوية Firebase. اختبارات Firestore وAuth المحلية ناجحة. يتطلب نشر saveEmployee والقواعد وتحديث Android 38، السجلات القديمة تحتاج إعادة حفظ. لا تغيير محاسبي.
 
 الملفات: firestore.rules employeeAuth.js login.test.js onboarding.mjs. فحص الفروق النصية ناجح.
+
+### 2026-12-27 — 42 Return linked employee ledger ID without payroll data
+
+إرجاع مرجع الحساب من سجل الموظف المرتبط ضمن معاملة الدخول. نجحت اختبارات Firestore والمصادقة المحلية بما فيها غياب الراتب. يلزم نشر resolveEmployeeLogin.
+
+الملفات: passwordLogin.js login.test.js. فحص الفروق النصية ناجح.

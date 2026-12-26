@@ -59,6 +59,12 @@ module.exports = async function passwordLogin(data) {
       logger.error("Employee token creation failed", {reason, code: error.code || "unknown"});
       throw new HttpsError("failed-precondition", reason);
     }
+    // Only expose the GL link for the member, never the HR document.
+    let employeeAccountId;
+    if (typeof member.employeeId === "string" && member.employeeId && !member.employeeId.includes("/")) {
+      const emp = (await tx.get(ref.parent.parent.collection("employees").doc(member.employeeId))).data();
+      if (emp && !emp.isDeleted && typeof emp.accountId === "string") employeeAccountId = emp.accountId;
+    }
     const now = admin.firestore.FieldValue.serverTimestamp();
     const text = v => typeof v === "string" ? v.slice(0,128) : "";
     tx.set(ref, {devices:{[deviceId]:{
@@ -67,6 +73,7 @@ module.exports = async function passwordLogin(data) {
       platform:"android", lastSeenAt:now, lastSeenMs:Date.now()
     }}, lastLoginAt:now}, {merge:true});
     const memberData = Object.fromEntries(profileFields.filter(k => Object.hasOwn(member,k)).map(k => [k,member[k]]));
+    if (employeeAccountId) memberData.employeeAccountId = employeeAccountId;
     return {status:"OK", companyId, memberId, maxDevices, memberData, role, customToken};
   });
 };
