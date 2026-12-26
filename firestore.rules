@@ -143,6 +143,36 @@ service cloud.firestore {
       match /stock_movements/{id} {
         allow read, write: if isActiveMember(companyId);
       }
+      match /shifts/{id} {
+        function supervisor() {
+          return isActiveMember(companyId) && memberDoc(companyId).data.role in ['owner','admin','accountant'];
+        }
+        function own() {
+          return isActiveMember(companyId) && request.resource.data.userId == request.auth.uid
+            && request.resource.data.approvedBy == null
+            && request.resource.data.status in ['OPEN','PENDING_HANDOVER','CLOSED']
+            && !('claimDevice' in request.resource.data)
+            && request.resource.data.transitAmount >= 0
+            && (request.resource.data.status != 'PENDING_HANDOVER'
+                || request.resource.data.transitAmount == request.resource.data.actualClosingBalance)
+            && (memberDoc(companyId).data.role != 'cashier'
+                || request.resource.data.boxId == memberDoc(companyId).data.defaultBoxId);
+        }
+        allow read: if supervisor() || (isActiveMember(companyId) && resource.data.userId == request.auth.uid);
+        allow create: if own();
+        allow update: if (own() && resource.data.userId == request.auth.uid
+          && resource.data.boxId == request.resource.data.boxId
+          && (resource.data.status == 'OPEN' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['serverUpdatedAt'])))
+          || (supervisor() && resource.data.userId != request.auth.uid
+              && resource.data.status == 'PENDING_HANDOVER'
+              && ((!('claimDevice' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimDevice']))
+                || (request.resource.data.claimDevice == resource.data.claimDevice
+                    && request.resource.data.status == 'CLOSED' && request.resource.data.approvedBy == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedBy','approvedAt','updatedAt','serverUpdatedAt']))))
+          || (supervisor() && resource.data.approvedBy == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['serverUpdatedAt']));
+      }
+
       match /sync_beacons/{id} {
         allow create: if creatingOwner(companyId);
         allow read, write: if isActiveMember(companyId);
