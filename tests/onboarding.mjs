@@ -35,7 +35,29 @@ try {
   await assertSucceeds(setDoc(doc(db,path+"/members/bob"),{uid:"bob",role:"cashier",permissions:{canManageUsers:false},isActive:true}));
   await assertFails(setDoc(doc(other,path+"/members/bob"),{role:"owner"},{merge:true}));
   await assertFails(getDocFromServer(doc(other,path+"/employees/one")));
-  console.log("PASS onboarding, owner sync, isolation");
+  await assertSucceeds(setDoc(doc(db,path+"/members/bob"),{defaultBoxId:"cashier_bob"},{merge:true}));
+  await assertSucceeds(setDoc(doc(db,path+"/boxes/cashier_bob"),{name:"Bob"}));
+  await assertSucceeds(getDocFromServer(doc(other,path+"/boxes/cashier_bob")));
+  await assertFails(getDocFromServer(doc(other,path+"/boxes/main")));
+  await assertFails(setDoc(doc(other,path+"/currencies/cur_usd"),{exchangeRate:4}));
+  const ownShift = doc(other,path+"/shifts/one"), managerShift = doc(db,path+"/shifts/one");
+  const open = {userId:"bob",boxId:"cashier_bob",approvedBy:null,status:"OPEN",transitAmount:0};
+  await assertFails(setDoc(ownShift,{...open,boxId:"main"}));
+  await assertSucceeds(setDoc(ownShift,open));
+  await assertSucceeds(setDoc(ownShift,{...open,status:"PENDING_HANDOVER",actualClosingBalance:50,transitAmount:50}));
+  await assertFails(setDoc(ownShift,open));
+  await assertFails(setDoc(ownShift,{claimDevice:"device"},{merge:true}));
+  await assertSucceeds(setDoc(managerShift,{claimDevice:"manager"},{merge:true}));
+  await assertFails(setDoc(managerShift,{claimDevice:"second"},{merge:true}));
+  await assertSucceeds(setDoc(managerShift,{approvedBy:"alice",status:"CLOSED"},{merge:true}));
+  await assertFails(setDoc(ownShift,open));
+  for (const role of ["sales_rep","purchase_rep"]) {
+    await assertSucceeds(setDoc(doc(db,path+"/members/bob"),{role,permissions:{requireShiftOpening:true}},{merge:true}));
+    await assertSucceeds(getDocFromServer(doc(other,path+"/boxes/cashier_bob")));
+    await assertFails(getDocFromServer(doc(other,path+"/boxes/main")));
+    await assertFails(setDoc(doc(other,path+"/shifts/"+role),{...open,boxId:"main"}));
+  }
+  console.log("PASS onboarding, owner sync, isolation, drawers, currency, shift claim and approval");
 } finally {
   await env.cleanup();
 }

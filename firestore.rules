@@ -14,6 +14,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid));
     }
 
+    function requiresDrawer(companyId) {
+      let m = memberDoc(companyId).data;
+      return m.role == 'cashier' || (m.role in ['sales_rep','purchase_rep']
+        && m.get('permissions', {}).get('requireShiftOpening', false) == true);
+    }
+
     function isActiveMember(companyId) {
       return isSignedIn()
         && exists(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid))
@@ -100,7 +106,7 @@ service cloud.firestore {
       }
       match /boxes/{id} {
         allow read: if isActiveMember(companyId)
-          && (memberDoc(companyId).data.role != 'cashier'
+          && (!requiresDrawer(companyId)
               || (id == 'cashier_' + request.auth.uid
                   && memberDoc(companyId).data.defaultBoxId == id));
         allow write: if isOwnerOrAdmin(companyId);
@@ -155,8 +161,9 @@ service cloud.firestore {
             && request.resource.data.transitAmount >= 0
             && (request.resource.data.status != 'PENDING_HANDOVER'
                 || request.resource.data.transitAmount == request.resource.data.actualClosingBalance)
-            && (memberDoc(companyId).data.role != 'cashier'
-                || request.resource.data.boxId == memberDoc(companyId).data.defaultBoxId);
+            && (!requiresDrawer(companyId)
+                || (request.resource.data.boxId == 'cashier_' + request.auth.uid
+                    && request.resource.data.boxId == memberDoc(companyId).data.defaultBoxId));
         }
         allow read: if supervisor() || (isActiveMember(companyId) && resource.data.userId == request.auth.uid);
         allow create: if own();
