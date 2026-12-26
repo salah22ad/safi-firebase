@@ -95,10 +95,15 @@ service cloud.firestore {
       }
       match /currencies/{id} {
         allow create: if creatingOwner(companyId);
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId);
+        allow write: if isOwnerOrAdmin(companyId);
       }
       match /boxes/{id} {
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId)
+          && (memberDoc(companyId).data.role != 'cashier'
+              || (id == 'cashier_' + request.auth.uid
+                  && memberDoc(companyId).data.defaultBoxId == id));
+        allow write: if isOwnerOrAdmin(companyId);
       }
       match /accounts/{id} {
         allow read, write: if isActiveMember(companyId);
