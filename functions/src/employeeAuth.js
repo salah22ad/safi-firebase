@@ -201,6 +201,7 @@ exports.saveEmployee = onCall(async (request) => {
       updatedAt: now,
       serverUpdatedAt: now
     };
+    if (!["owner","admin"].includes(caller.role)) delete payload.notificationPrefs;
     if (passwordHash) payload.passwordHash = passwordHash;
     else delete payload.passwordHash;
     if (!isEditMode) {

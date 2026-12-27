@@ -207,9 +207,15 @@ service cloud.firestore {
         allow create: if isActiveMember(companyId);
         allow update, delete: if false;
       }
-      match /notifications/{notifId} {
-        allow read, create, update: if isActiveMember(companyId);
-        allow delete: if isOwnerOrAdmin(companyId);
+      match /notifications/{recipient}/items/{item} {
+        function ownInbox() {
+          return isSelf(recipient) && isActiveMember(companyId)
+              && request.auth.token.get("companyId",companyId) == companyId;
+        }
+        allow read: if ownInbox();
+        allow update: if ownInbox() && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(["read"]) && request.resource.data.read == true;
+        allow create, delete: if false;
       }
     }
   }

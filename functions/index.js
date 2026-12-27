@@ -10,3 +10,5 @@ exports.assignEmployeeCode = assignEmployeeCode;
 exports.closeFiscalYear = closeFiscalYear;
 exports.reverseJournalEntry = reverseJournalEntry;
 exports.saveEmployee = saveEmployee;
+
+Object.assign(exports, require("./src/companyNotifications"));

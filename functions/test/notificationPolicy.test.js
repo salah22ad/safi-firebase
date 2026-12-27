@@ -1,0 +1,10 @@
+const {eligible,manager,quota} = require("../src/notificationPolicy");
+const assert = require("node:assert/strict");
+const employee = {isActive:true,role:"cashier",permissions:{canOpenPOS:true},notificationPrefs:{sales:true}};
+assert.equal(eligible(employee,"a","sales","b"),false);
+assert.equal(eligible(employee,"a","sales","a"),true);
+assert.equal(eligible({...employee,notificationPrefs:{}},"a","sales","a"),false);
+assert.equal(manager(employee),false);
+assert.equal(manager({...employee,role:"admin",isActive:false}),false);
+assert.equal(manager({role:"owner",isActive:true}),true);
+assert.deepEqual([0,1,2,3,4].map(quota),[1,2,3,null,null]);
