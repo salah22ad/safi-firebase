@@ -213,9 +213,15 @@ service cloud.firestore {
       }
 
       // القيود اليومية: إنشاء فقط من العميل، العكس والتعديل يتم عبر Cloud Function
+      match /payroll/{runId} {
+        allow read: if isActiveMember(companyId) && memberDoc(companyId).data.role in ["owner","admin"]
+          && memberDoc(companyId).data.get("isDeleted",false) != true
+          && request.auth.token.get("companyId",companyId) == companyId;
+        allow write: if false;
+      }
       match /journal_entries/{entryId} {
         allow read: if isActiveMember(companyId);
-        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'entryDate');
+        allow create: if !entryId.matches("payroll_.*") && isActiveMember(companyId) && unlocked(request.resource.data,'entryDate');
         allow update, delete: if false;
       }
 

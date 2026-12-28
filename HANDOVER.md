@@ -81,3 +81,6 @@
 
 ### 81 — 2026-12-29 — Record staff and device changes in server transactions
 لم يحتفظ الدخول بسجل مستقل. يكتب passwordLogin وemployeeAuth أحداث الدخول والاستبدال وحفظ الموظف في staff_history للشركة ضمن المعاملة مع فروق حقول محددة فقط. تمنع firestore.rules كتابة العملاء وتقصر القراءة على الإدارة النشطة المخولة. لا أثر مالي ولا ترحيل للتاريخ السابق. نجحت الاختبارات السبعة واختبار tests/staff.mjs للعزل على المحاكي. لم يختبر الإنتاج. يلزم نشر firestore:rules وfunctions:saveEmployee وfunctions:resolveEmployeeLogin. مرتبط بتعديل أندرويد Browse staff history by employee, device and operation.
+
+### 85 — 2026-12-29 — Post monthly payroll and settlement atomically
+لم تكن هناك دورة رواتب. أضيفت postPayroll في functions/src/payroll.js وindex.js للمالك والمدير النشطين. يسجل استحقاقاً واحداً لكل موظف وشهر من 5201 إلى حساب الموظف، وصرفاً مستقلاً إلى صندوق أساسي، مع إشعار المزامنة ومنع العكس المباشر في journalReversal.js والكتابة المباشرة في firestore.rules. تفترض التسويات أن السلف والعجز سبق قيدها ولا تتحقق من مستنداتها. لا ترحيل تاريخي. نجحت اختبارات المحاكي الثمانية بما فيها التزامن والإقفال واختبارا staff وperiods للقواعد. لم ينشر في الإنتاج. انشر القواعد وpostPayroll وreverseJournalEntry مع أندرويد Review payroll accruals and pay employees from base currency boxes.

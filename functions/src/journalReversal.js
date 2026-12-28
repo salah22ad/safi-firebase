@@ -35,6 +35,8 @@ exports.reverseJournalEntry = onCall(async (request) => {
     if (!origSnap.exists) {
       throw new HttpsError("not-found", "Original journal entry not found");
     }
+    if (entryId.startsWith("payroll_") || reversalEntry.id.startsWith("payroll_"))
+      throw new HttpsError("failed-precondition","Payroll entry");
     if (origSnap.data()?.status === "REVERSED") {
       throw new HttpsError("failed-precondition", "Journal entry already reversed");
     }

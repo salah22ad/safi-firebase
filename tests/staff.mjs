@@ -18,6 +18,9 @@ try {
     ["cashier","shop",false],["admin","other",false],["stranger","shop",false]]) {
     const db=env.authenticatedContext(role,{companyId}).firestore();
     await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"staff_history")));
+    await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"payroll")));
+    await assertFails(setDoc(doc(db,base+"payroll/new"),{state:"PAID"}));
+    await assertFails(setDoc(doc(db,base+"journal_entries/payroll_fake"),{entryDate:1000}));
     await assertFails(setDoc(doc(db,base+"staff_history/new"),{action:"LOGIN"}));
     await assertFails(updateDoc(doc(db,base+"staff_history/event"),{action:"UPDATE"}));
   }
