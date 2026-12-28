@@ -86,7 +86,12 @@ test("employee registration, email and phone login, limits and disabled account"
   assert.ok(!("passwordHash" in ok.memberData));
   assert.equal((await login({lookupKey:phoneKey})).status,"OK");
   assert.equal((await login({deviceId:"two"})).status,"LIMIT");
+  assert.equal((await login({deviceId:"two",replaceId:"missing"})).status,"LIMIT");
+  assert.equal((await login({deviceId:"two",replaceId:"one",password:"wrong"})).status,"INVALID");
+  assert.equal((await login({deviceId:"two",replaceId:"one"})).status,"OK");
+  assert.deepEqual(Object.keys((await members.doc(memberId).get()).data().devices),["two"]);
+  assert.equal((await login({deviceId:"three",replaceId:"one"})).status,"LIMIT");
   await members.doc(memberId).update({isActive:false});
   assert.equal((await login({})).status,"DISABLED");
-  assert.equal(signer.mock.callCount(),3);
+  assert.equal(signer.mock.callCount(),4);
 });

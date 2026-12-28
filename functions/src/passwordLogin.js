@@ -40,7 +40,9 @@ module.exports = async function passwordLogin(data) {
     const activeDevices = Object.entries(devices).map(([id,d]) => ({
       deviceId:id, deviceName:d?.deviceName || "Device", platform:d?.platform || "android"
     }));
-    if (!Object.hasOwn(devices, deviceId) && activeDevices.length >= maxDevices) {
+    const replace = !Object.hasOwn(devices,deviceId) && activeDevices.length === maxDevices &&
+      typeof data.replaceId === "string" && Object.hasOwn(devices,data.replaceId);
+    if (!replace && !Object.hasOwn(devices, deviceId) && activeDevices.length >= maxDevices) {
       return {status:"LIMIT", maxDevices, activeDevices, targetDocPath:ref.path};
     }
     // A signing failure must abort registration. Only return the token after commit.
@@ -72,6 +74,7 @@ module.exports = async function passwordLogin(data) {
       tx.set(ref.parent.parent.collection("sync_beacons").doc("master"),
         {masterVer:admin.firestore.FieldValue.increment(1)},{merge:true});
     }
+    if (replace) tx.update(ref,new admin.firestore.FieldPath("devices",data.replaceId),admin.firestore.FieldValue.delete());
     tx.set(ref, {devices:{[deviceId]:{
       deviceId, deviceName:text(deviceMap?.deviceName) || "Android",
       deviceModel:text(deviceMap?.deviceModel), appVersion:text(deviceMap?.appVersion),
