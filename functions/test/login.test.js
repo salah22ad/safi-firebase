@@ -18,6 +18,11 @@ test("employee registration, email and phone login, limits and disabled account"
   const emulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;
   if (emulator) assert.match(emulator, /^127\.0\.0\.1:\d+$/);
   const createToken = auth.createCustomToken.bind(auth);
+  // Early role checks also sign tokens. Keep offline tests independent of IAM.
+  const earlySigner = emulator ? null : t.mock.method(auth,"createCustomToken",async (id,claims)=>{
+    assert.equal(claims.companyId,companyId);
+    return "test-token";
+  });
   // A legacy client sent EMP for every role. A rejected save has no login index.
   for (const [role,code] of [["cashier","EMP"],["store_keeper","STR"],["accountant","ACC"]]) {
     const id = randomUUID(), address = id+"@example.test", number = id.replace(/[^0-9]/g,"");
@@ -45,6 +50,7 @@ test("employee registration, email and phone login, limits and disabled account"
       assert.equal(result.memberData.baseSalary,undefined);
     }
   }
+  earlySigner?.mock.restore();
   const signer = t.mock.method(auth,"createCustomToken",async (id,claims) => {
     assert.equal(id,memberId);
     assert.equal(claims.companyId,companyId);

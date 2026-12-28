@@ -37,18 +37,44 @@ exports.sendCompanyAnnouncement = onCall(async req => {
   if (!body || body.length > 600 || typeof requestId !== "string" || !/^[a-f0-9-]{36}$/.test(requestId))
     throw new HttpsError("invalid-argument","Invalid announcement");
   const doc = ref.collection("announcements").doc(key(uid+":"+requestId));
-  return db.runTransaction(async tx => {
+  const result = await db.runTransaction(async tx => {
     const [member, shop, previous] = await tx.getAll(ref.collection("members").doc(uid), ref, doc);
     if (!shop.exists || !manager(member.data())) throw new HttpsError("permission-denied","Management only");
-    if (previous.exists) return {remaining:previous.data().remaining};
+    if (previous.exists) {
+      const old = previous.data();
+      if (old.message !== body) throw new HttpsError("invalid-argument","Request reused");
+      return {remaining:old.remaining, inboxes:old.inboxes ?? null, accepted:old.accepted ?? null};
+    }
+    const active = await tx.get(ref.collection("members").where("isActive","==",true));
+    const recipients = active.docs.filter(m => m.id !== uid && m.data().role !== "owner");
+    if (!recipients.length) throw new HttpsError("failed-precondition","No employees");
     const day = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Aden"}).format(new Date());
     const counter = ref.collection("announcementQuota").doc(day);
     const count = quota((await tx.get(counter)).data()?.count ?? 0);
     if (!count) throw new HttpsError("resource-exhausted","Daily limit");
     tx.set(counter,{count});
-    tx.create(doc,{title:"تعميم - "+shop.data().name,message:body, sender:uid, createdAt:now(), remaining:3-count});
-    return {remaining:3-count};
+    const title = "تعميم - "+(shop.data().name || shop.data().companyName || "الإدارة");
+    // Commit quota and inboxes together. Device push is a separate best-effort channel.
+    for (const m of recipients) {
+      tx.create(ref.collection("notifications").doc(m.id).collection("items").doc(doc.id),
+        {category:"announcement",title,message:body,createdAt:now(),read:false});
+    }
+    const ids = recipients.map(m => m.id);
+    tx.create(doc,{title,message:body,sender:uid,createdAt:now(),remaining:3-count,
+      inboxes:ids.length,recipientIds:ids});
+    return {remaining:3-count,inboxes:ids.length,ids};
   });
+  if (!result.ids) return result;
+  const {ids,...summary} = result;
+  try {
+    const accepted = await push(ref.id,doc.id,new Set(ids));
+    await doc.update({accepted});
+    return {...summary,accepted};
+  } catch (err) {
+    console.error("Announcement push failed",err.code || "unknown");
+    await doc.update({pushFailed:true}).catch(()=>{});
+    return {...summary,accepted:null};
+  }
 });
 
 async function deliver(ref, member, id, content) {
@@ -64,10 +90,24 @@ exports.dispatchCompanyAnnouncement = onDocumentCreated({
 }, async event => {
   const {companyId, id} = event.params;
   const ref = company(companyId);
-  const {title,message,sender} = event.data.data();
+  const {title,message,sender,recipientIds} = event.data.data();
+  if (recipientIds) {
+    const latest = (await event.data.ref.get()).data();
+    if (!latest || latest.accepted != null) return;
+    if (!latest.pushFailed && Date.now()-event.data.createTime.toMillis()<90000)
+      throw new Error("Waiting for inline delivery");
+    const accepted = await push(companyId,id,new Set(recipientIds));
+    await event.data.ref.update({accepted});
+    return;
+  }
   const members = await ref.collection("members").where("isActive","==",true).get();
   const recipients = new Map(members.docs.filter(m => m.id !== sender && m.data().role !== "owner").map(m => [m.id,m]));
   await Promise.all([...recipients.values()].map(m => deliver(ref,m,id,{category:"announcement",title,message})));
+  await push(companyId,id,recipients);
+});
+
+async function push(companyId,id,recipients) {
+  let accepted = 0;
   const devices = await db.collection("announcementDevices").where("companyId","==",companyId).get();
   const targets = devices.docs.filter(d => recipients.has(d.data().uid));
   for (let i=0;i<targets.length;i+=500) {
@@ -78,7 +118,7 @@ exports.dispatchCompanyAnnouncement = onDocumentCreated({
         data:{kind:"company",companyId,uid,session,id}};
     }));
     for (const [j,result] of response.responses.entries()) {
-      if (result.success) continue;
+      if (result.success) { accepted++; continue; }
       if (["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(result.error.code)) {
         await batch[j].ref.delete({lastUpdateTime:batch[j].updateTime}).catch(()=>{});
       } else if (!["messaging/invalid-argument","messaging/mismatched-credential"].includes(result.error.code)) {
@@ -86,7 +126,8 @@ exports.dispatchCompanyAnnouncement = onDocumentCreated({
       }
     }
   }
-});
+  return accepted;
+}
 
 function low(p) {
   if (!(p.minStockAlert > 0)) return false;
@@ -141,4 +182,41 @@ exports.releaseAnnouncementDevice = onCall(async req => {
     if (old && old.uid === uid && old.companyId === ref.id && old.session === session) tx.delete(device);
   });
   return {ok:true};
+});
+
+// Server-side inbox for clients whose realtime listener is unavailable.
+// The recipient always comes from Firebase Auth, never the client payload.
+exports.companyInbox = onCall(async req => {
+  const {ref,uid} = scope(req);
+  const {id,action} = req.data;
+  if (req.auth.token.companyId != null && req.auth.token.companyId !== ref.id)
+    throw new HttpsError("permission-denied","Invalid scope");
+  const items = ref.collection("notifications").doc(uid).collection("items");
+  return db.runTransaction(async tx => {
+    const member = await tx.get(ref.collection("members").doc(uid));
+    if (member.data()?.isActive !== true) throw new HttpsError("permission-denied","Inactive");
+    if (action === "unread") {
+      const docs = await tx.get(items.where("read","==",false).limit(100));
+      return {count:docs.size};
+    }
+    if (action === "list") {
+      const docs = await tx.get(items.orderBy("createdAt","desc").limit(100));
+      return {items:docs.docs.map(d=>{
+        const {category,title,message,read,createdAt} = d.data();
+        return {id:d.id,category,title:title || "",message:message || "",
+          read:read===true,time:createdAt?.toMillis?.() || 0};
+      })};
+    }
+    if (typeof id !== "string" || !/^[a-f0-9]{64}$/.test(id))
+      throw new HttpsError("invalid-argument","Invalid item");
+    const doc = await tx.get(items.doc(id));
+    if (!doc.exists) throw new HttpsError("not-found","Unknown item");
+    if (action === "read") {
+      tx.update(doc.ref,{read:true});
+      return {ok:true};
+    }
+    if (action === "announcement" && doc.get("category")==="announcement" && !doc.get("read"))
+      return {title:doc.get("title"),message:doc.get("message")};
+    throw new HttpsError("failed-precondition","Unavailable");
+  });
 });
