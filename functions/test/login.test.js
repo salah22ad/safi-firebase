@@ -91,7 +91,19 @@ test("employee registration, email and phone login, limits and disabled account"
   assert.equal((await login({deviceId:"two",replaceId:"one"})).status,"OK");
   assert.deepEqual(Object.keys((await members.doc(memberId).get()).data().devices),["two"]);
   assert.equal((await login({deviceId:"three",replaceId:"one"})).status,"LIMIT");
-  await members.doc(memberId).update({isActive:false});
+  await saveEmployee.run({auth:{uid:"owner"},data:{
+    companyId,memberId,emailKey,phoneKey,employeeCode:"TEST",isEditMode:true,
+    memberData:{isActive:false,maxDiscountPercent:10,permissions:{canViewReports:true}}
+  }});
+  const events = (await members.parent.collection("staff_history").where("memberId","==",memberId).get())
+    .docs.map(d=>d.data());
+  assert.deepEqual(events.map(e=>e.action).sort(),["CREATE","LOGIN","LOGIN","REPLACE","UPDATE"]);
+  assert.equal(events.find(e=>e.action==="REPLACE").previousDevice,"one");
+  const edit = events.find(e=>e.action==="UPDATE");
+  assert.equal(edit.actor,"owner");
+  assert.deepEqual(edit.changes.find(c=>c.key==="isActive"),{key:"isActive",before:true,after:false});
+  for (const secret of [password,hash(password),email,phone,"test-token"])
+    assert.ok(!JSON.stringify(events).includes(secret));
   assert.equal((await login({})).status,"DISABLED");
   assert.equal(signer.mock.callCount(),4);
 });

@@ -230,6 +230,12 @@ service cloud.firestore {
       }
 
       // السجلات والتنبيهات
+      match /staff_history/{eventId} {
+        allow read: if isOwnerOrAdmin(companyId)
+          && request.auth.token.get("companyId",companyId) == companyId
+          && memberDoc(companyId).data.get("isDeleted",false) != true;
+        allow write: if false;
+      }
       match /audit_logs/{logId} {
         allow read: if isOwnerOrAdmin(companyId);
         allow create: if isActiveMember(companyId);

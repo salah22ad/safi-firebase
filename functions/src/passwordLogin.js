@@ -74,6 +74,11 @@ module.exports = async function passwordLogin(data) {
       tx.set(ref.parent.parent.collection("sync_beacons").doc("master"),
         {masterVer:admin.firestore.FieldValue.increment(1)},{merge:true});
     }
+    tx.create(ref.parent.parent.collection("staff_history").doc(), {
+      action:replace ? "REPLACE" : "LOGIN", memberId, name:text(member.name), actor:memberId,
+      deviceId, deviceName:text(deviceMap?.deviceName) || "Android", appVersion:text(deviceMap?.appVersion),
+      previousDevice:replace ? data.replaceId : "", createdAt:now
+    });
     if (replace) tx.update(ref,new admin.firestore.FieldPath("devices",data.replaceId),admin.firestore.FieldValue.delete());
     tx.set(ref, {devices:{[deviceId]:{
       deviceId, deviceName:text(deviceMap?.deviceName) || "Android",

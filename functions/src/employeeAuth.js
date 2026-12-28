@@ -219,6 +219,28 @@ exports.saveEmployee = onCall(async (request) => {
         ? (await tx.get(compRef.collection("employees").doc(hrId))).data() : null;
       payload.employeeAccountId = hr && !hr.isDeleted && typeof hr.accountId === "string" ? hr.accountId : null;
     } else delete payload.employeeAccountId;
+    // Keep only explicit operational fields, never the login payload or credentials.
+    const prior = await tx.get(memberRef);
+    const before = prior.data() || {};
+    const changes = [];
+    const scalar = value => ["string","number","boolean"].includes(typeof value) ? value : null;
+    const compare = (key,oldValue,newValue) => {
+      if (scalar(oldValue) !== scalar(newValue)) {
+        changes.push({key,before:scalar(oldValue),after:scalar(newValue)});
+      }
+    };
+    for (const key of ["name","role","employeeCode","isActive","maxDiscountPercent","max_devices",
+      "defaultStoreId","defaultBoxId","employeeId"]) {
+      if (Object.hasOwn(payload,key)) compare(key,before[key],payload[key]);
+    }
+    for (const [key,value] of Object.entries(payload.permissions || {})) {
+      if (/^(can[A-Z]\w{1,60}|requireShiftOpening|useTransitAccountOnShiftClose)$/.test(key) &&
+          typeof value === "boolean") compare(key,before.permissions?.[key] === true,value);
+    }
+    tx.create(compRef.collection("staff_history").doc(), {
+      action:prior.exists ? "UPDATE" : "CREATE", memberId, actor:request.auth.uid,
+      name:String(payload.name || before.name || "").slice(0,128), changes, createdAt:now
+    });
     tx.set(memberRef, payload, { merge: true });
     tx.set(compRef.collection("sync_beacons").doc("master"),
       {masterVer:admin.firestore.FieldValue.increment(1)},{merge:true});

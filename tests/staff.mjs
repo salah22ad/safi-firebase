@@ -1,0 +1,25 @@
+import {initializeTestEnvironment,assertFails,assertSucceeds} from "@firebase/rules-unit-testing";
+import {doc,collection,setDoc,getDocs,updateDoc,query,orderBy,where,setLogLevel} from "firebase/firestore";
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
+setLogLevel("silent");
+const env=await initializeTestEnvironment({projectId:"demo-staff",firestore:{rules:readFileSync(new URL("../firestore.rules",import.meta.url),"utf8")}});
+try {
+  await env.clearFirestore();
+  const base="companies/shop/";
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    for(const role of ["admin","cashier","owner"])
+      await setDoc(doc(db,base+"members/"+role),{role,isActive:true});
+    await setDoc(doc(db,base+"staff_history/event"),{action:"LOGIN"});
+  });
+  for(const [role,companyId,allowed] of [["admin","shop",true],["owner","shop",true],
+    ["cashier","shop",false],["admin","other",false],["stranger","shop",false]]) {
+    const db=env.authenticatedContext(role,{companyId}).firestore();
+    await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"staff_history")));
+    await assertFails(setDoc(doc(db,base+"staff_history/new"),{action:"LOGIN"}));
+    await assertFails(updateDoc(doc(db,base+"staff_history/event"),{action:"UPDATE"}));
+  }
+  console.log("PASS staff audit access and isolation");
+} finally { await env.cleanup(); }
