@@ -15,7 +15,8 @@ exports.reverseJournalEntry = onCall(async (request) => {
   const reversalEntry = request.data?.reversalEntry || null;
   const reason = String(request.data?.reason || "").trim();
 
-  if (!companyId || !entryId || !reversalEntry || !reversalEntry.id) {
+  if (!companyId || !entryId || !reversalEntry || !reversalEntry.id ||
+      [companyId,entryId,reversalEntry.id].some(x => typeof x !== "string" || x.includes("/"))) {
     throw new HttpsError("invalid-argument", "companyId, entryId and reversalEntry.id are required");
   }
 
@@ -38,6 +39,10 @@ exports.reverseJournalEntry = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Journal entry already reversed");
     }
 
+    const until = (await tx.get(compRef.collection("periods").doc("current"))).data()?.until || 0;
+    if (until && [origSnap.data().entryDate,reversalEntry.entryDate].some(t => !Number.isSafeInteger(t) || t < until))
+      throw new HttpsError("failed-precondition","Closed month");
+    if ((await tx.get(revRef)).exists) throw new HttpsError("already-exists","Reversal exists");
     const now = admin.firestore.FieldValue.serverTimestamp();
     tx.update(origRef, {
       status: "REVERSED",

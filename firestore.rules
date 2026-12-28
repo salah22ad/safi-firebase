@@ -66,6 +66,18 @@ service cloud.firestore {
 
     // الشركات المعزولة
     match /companies/{companyId} {
+      function unlocked(doc, field) {
+        let period = /databases/$(database)/documents/companies/$(companyId)/periods/current;
+        return !exists(period) || get(period).data.until == 0 ||
+          (doc[field] is int && doc[field] >= get(period).data.until);
+      }
+      match /periods/current { allow get: if isActiveMember(companyId); }
+      match /periods/review {
+        allow get: if isActiveMember(companyId) && memberDoc(companyId).data.role in ["owner","admin","accountant"];
+        match /history/{id} {
+          allow read: if isActiveMember(companyId) && memberDoc(companyId).data.role in ['owner','admin','accountant'];
+        }
+      }
       allow read: if isActiveMember(companyId);
       allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update: if isOwnerOrAdmin(companyId);
@@ -135,19 +147,34 @@ service cloud.firestore {
         allow read, write: if isActiveMember(companyId);
       }
       match /sales/{id} {
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId);
+        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /purchases/{id} {
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId);
+        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /returns/{id} {
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId);
+        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /vouchers/{id} {
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId);
+        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /stock_movements/{id} {
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId);
+        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'movementDate');
+        allow update: if isActiveMember(companyId) && unlocked(resource.data,'movementDate') && unlocked(request.resource.data,'movementDate');
+        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'movementDate');
       }
       match /shifts/{id} {
         function supervisor() {
@@ -187,7 +214,8 @@ service cloud.firestore {
 
       // القيود اليومية: إنشاء فقط من العميل، العكس والتعديل يتم عبر Cloud Function
       match /journal_entries/{entryId} {
-        allow read, create: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId);
+        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'entryDate');
         allow update, delete: if false;
       }
 

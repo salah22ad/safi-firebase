@@ -12,3 +12,4 @@ exports.reverseJournalEntry = reverseJournalEntry;
 exports.saveEmployee = saveEmployee;
 
 Object.assign(exports, require("./src/companyNotifications"));
+Object.assign(exports, require("./src/periods"));
