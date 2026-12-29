@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>صافي برو | إصدار عرض سعر</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 40%,#d5eee6,transparent 65%),#f3f6f4;color:#103e36;font:16px Arial,Tahoma,sans-serif}main{display:flex;justify-content:center;align-items:center;gap:clamp(36px,7vw,110px);min-height:100dvh;padding:16px}aside{width:315px}small{color:#08775e;font-weight:bold}h1{font-size:30px;margin:12px 0}p{line-height:1.65;margin:6px 0 15px;color:#496660}button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;border-radius:12px}button:focus-visible{outline:3px solid #e69621}nav{display:grid;gap:3px}nav button{display:flex;align-items:center;gap:12px;padding:7px;text-align:right}nav button:hover{background:#ffffffa0}nav b{border-radius:50%;background:#fff;display:grid;place-items:center;width:28px;height:28px;font-size:14px}nav [aria-current=true]{background:#fff;font-weight:bold;color:#00694e}nav [aria-current=true] b{background:#00694e;color:white}
-section{width:min(94vw,calc((100dvh - 102px)*.45),436px)}article{position:relative;aspect-ratio:9/20;border-radius:6cqw;overflow:hidden;box-shadow:0 0 0 5px #163630,0 17px 50px #0e403331;background:white;container-type:inline-size;border-radius:22px}img{width:100%;height:100%;display:block}#spot{position:absolute;box-shadow:0 0 0 3px #d29217,0 0 0 6px #fff,0 0 0 120vh #00261c52;border-radius:3cqw}#spot:hover{background:#ffd36530}#tip{position:absolute;right:4%;width:92%;border-radius:5cqw;background:#073f35;color:white;padding:4cqw 5cqw;font-size:clamp(13px,4.35cqw,19px);line-height:1.55;box-shadow:0 8px 22px #001c1840;pointer-events:none}#tip strong{display:block;color:#ffdd91;font-size:1.1em;margin-bottom:3px}#tip:before{content:"";position:absolute;width:4cqw;height:4cqw;background:inherit;left:var(--x);transform:translateX(-50%) rotate(45deg);top:-1.9cqw}#tip.up:before{top:auto;bottom:-1.9cqw}footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:15px}footer button{padding:10px 15px;background:white;font-weight:bold}#next{background:#00694e;color:white}button:disabled{opacity:.45;cursor:default}#num{font-size:14px}progress{width:100%;accent-color:#00785e;height:7px;display:block;margin:10px 0}#reset{margin-top:12px;color:#08775e;font-weight:bold}
+section{width:min(94vw,calc((100dvh - 102px)*.45),436px)}article{position:relative;aspect-ratio:9/20;border-radius:6cqw;overflow:hidden;box-shadow:0 0 0 5px #163630,0 17px 50px #0e403331;background:white;container-type:inline-size;border-radius:22px}img{width:100%;height:100%;display:block}#spot{padding:0;appearance:none;position:absolute;box-shadow:0 0 0 3px #d29217,0 0 0 6px #fff,0 0 0 120vh #00261c52;border-radius:3cqw}#spot:hover{background:#ffd36530}#tip{position:absolute;right:4%;width:92%;border-radius:5cqw;background:#073f35;color:white;padding:4cqw 5cqw;font-size:clamp(13px,4.35cqw,19px);line-height:1.55;box-shadow:0 8px 22px #001c1840;pointer-events:none}#tip strong{display:block;color:#ffdd91;font-size:1.1em;margin-bottom:3px}#tip:before{content:"";position:absolute;width:4cqw;height:4cqw;background:inherit;left:var(--x);transform:translateX(-50%) rotate(45deg);top:-1.9cqw}#tip.up:before{top:auto;bottom:-1.9cqw}footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:15px}footer button{padding:10px 15px;background:white;font-weight:bold}#next{background:#00694e;color:white}button:disabled{opacity:.45;cursor:default}#num{font-size:14px}progress{width:100%;accent-color:#00785e;height:7px;display:block;margin:10px 0}#reset{margin-top:12px;color:#08775e;font-weight:bold}
 @media(max-width:740px),(max-height:650px){aside{display:none}main{padding:8px}section{width:min(95vw,calc((100dvh - 90px)*.45))}footer{margin-top:12px}footer button{padding:9px}article{border-radius:15px}}
 aside{max-height:93dvh;overflow:auto;padding:5px}#theme{position:fixed;top:10px;left:8px;z-index:5;background:#164e43;color:white;padding:7px;border:1px solid #8caea5}
 #choice{position:absolute;bottom:2%;right:5%;width:90%;background:#fff;color:#075748;font-weight:bold;padding:3cqw;border:2px solid #00785e}
@@ -105,6 +105,7 @@ theme(matchMedia('(prefers-color-scheme: dark)').matches)
 $('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'))
 
 steps.forEach(([title],n)=>{const b=document.createElement('button');b.innerHTML='<b>'+(n+1)+'</b>'+title;b.onclick=()=>show(n);$('nav').append(b)});
+window.addEventListener('resize',()=>show(i,true));
 function show(n,back=false){
  if(!n) historySteps.length=0;
  else if(!back && n!==i) historySteps.push(i);
@@ -112,7 +113,17 @@ function show(n,back=false){
 $('#mock').hidden=i===1||i===2;
 $('#mock section').hidden=i<4||i>6;
 $('#issue').textContent=i===6?'إصدار العرض وطباعته حراريًا':'إصدار عرض ومشاركة PDF';
-const [title,desc,x,y,w,h]=steps[i];$('img').src=frames[i];$('img').alt=title;spot.setAttribute('aria-label',desc);Object.assign(spot.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});tip.innerHTML='<strong>'+title+'</strong>'+desc;let up=y>50;tip.classList.toggle('up',up);tip.style.top=up?'auto':y+h+3.3+'%';tip.style.bottom=up?100-y+3.3+'%':'auto';tip.style.setProperty('--x',((x+w/2-4)/.92)+'%');$('#num').textContent='خطوة '+(i+1)+' من '+steps.length;prev.disabled=!i;next.textContent=i===steps.length-1?'إعادة':'التالي';$('progress').value=i+1;document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+let [title,desc,x,y,w,h]=steps[i];
+// The quote controls are live HTML. Anchor the highlight to their rendered bounds.
+const target = {3:'#mock>div strong',4:'#mock section div',5:'#issue',6:'#issue',7:'#mock>span'}[i];
+if(target){
+ const parent=$('article').getBoundingClientRect(), box=$(target).getBoundingClientRect();
+ x=100*(box.left-parent.left)/parent.width;
+ y=100*(box.top-parent.top)/parent.height;
+ w=100*box.width/parent.width;
+ h=100*box.height/parent.height;
+}
+$('img').src=frames[i];$('img').alt=title;spot.setAttribute('aria-label',desc);Object.assign(spot.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});tip.innerHTML='<strong>'+title+'</strong>'+desc;let up=y+h/2>50;tip.classList.toggle('up',up);tip.style.top=up?'auto':y+h+3.3+'%';tip.style.bottom=up?100-y+3.3+'%':'auto';tip.style.setProperty('--x',((x+w/2-4)/.92)+'%');$('#num').textContent='خطوة '+(i+1)+' من '+steps.length;prev.disabled=!i;next.textContent=i===steps.length-1?'إعادة':'التالي';$('progress').value=i+1;document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
 const current=$('nav [aria-current=true]');$('aside').scrollTop=current.offsetTop-$('aside').offsetTop-$('aside').clientHeight/2;
 const alt=$('#choice');alt.hidden=!alternate[i];
 if(!alt.hidden){alt.textContent=alternate[i][0];alt.onclick=()=>show(alternate[i][1])}

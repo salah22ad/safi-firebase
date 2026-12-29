@@ -22,6 +22,11 @@ with sync_playwright() as playwright:
                     await document.querySelector("img").decode();
                     const a = tip.getBoundingClientRect(), b = spot.getBoundingClientRect();
                     const c = document.querySelector("article").getBoundingClientRect();
+                    if (document.querySelector("#mock") && n >= 3) {
+                        const selector = {3:"#mock>div strong",4:"#mock section div",5:"#issue",6:"#issue",7:"#mock>span"}[n];
+                        const rect = document.querySelector(selector).getBoundingClientRect();
+                        if (["top","bottom","left","right"].some(key => Math.abs(rect[key]-b[key]) > 1)) return false;
+                    }
                     return a.top >= c.top && a.bottom <= c.bottom &&
                         document.elementFromPoint(b.x+b.width/2,b.y+b.height/2) === spot;
                 }""", step), (guide, width, step)
