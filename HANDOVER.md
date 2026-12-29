@@ -120,3 +120,6 @@
 
 ### 111 — 2026-12-30 — Align walkthrough hotspots with recorded controls
 كانت بعض المؤشرات تغطي الصف المجاور. راجعنا 66 خطوة في صفحات public/help/ar السبع وصححنا مواضعها ولقطة مفتاح الوحدات. تقاس عناصر عرض السعر المركبة مباشرة عند تغيير العرض. نجح tests/hosted_guides.py الموسع بعرض 360 و1280 في Chromium بما فيه قياس حدود عناصر العرض والتنقل. لم ننشر أو نختبر هاتفًا فعليًا. يلزم نشر Hosting فقط. لا أثر محاسبي أو على البيانات والمزامنة. مرتبط بتعديل أندرويد Prevent repeated quotation opens during server checks.
+
+### 113 — 2026-12-30 — Route document reviews to independent company approvers
+أضفنا ledgerReview في functions/src/ledgerReviews.js وfunctions/index.js. يطابق الخادم مستندًا سحابيًا بالرقم والمبلغ، ويشترط عدم وجود القيد المرتبط عند إحالة فاتورة بلا قيد. إحالة واحدة معلقة لكل مستند، تخص مسؤولًا آخر، تبطل بتغيير النسخة أو بعد 24 ساعة. يغلق القرار جميع نسخ الجرس ويسجل النتيجة في ledger_decisions وstaff_history. لا تفويض تعديل مالي ولا تغيير للأرصدة. نجح اختبار functions/test/ledgerReviews.test.js على محاكي Firestore للعزل والتزامن وانتهاء الطلب وتغيّر المستند ووجود القيد. لم ينشر أو يختبر على الإنتاج. انشر functions:ledgerReview قبل أندرويد Add approval center and refer ledger findings for review. لا ترحيل.

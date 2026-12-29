@@ -17,3 +17,4 @@ Object.assign(exports, require("./src/payroll"));
 exports.decideDeviceRequest = require("./src/deviceRequests").decide;
 Object.assign(exports, require("./src/costCenters"));
 Object.assign(exports, require("./src/fixedAssets"));
+exports.ledgerReview = require("./src/ledgerReviews").ledgerReview;
