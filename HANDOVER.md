@@ -123,3 +123,6 @@
 
 ### 113 — 2026-12-30 — Route document reviews to independent company approvers
 أضفنا ledgerReview في functions/src/ledgerReviews.js وfunctions/index.js. يطابق الخادم مستندًا سحابيًا بالرقم والمبلغ، ويشترط عدم وجود القيد المرتبط عند إحالة فاتورة بلا قيد. إحالة واحدة معلقة لكل مستند، تخص مسؤولًا آخر، تبطل بتغيير النسخة أو بعد 24 ساعة. يغلق القرار جميع نسخ الجرس ويسجل النتيجة في ledger_decisions وstaff_history. لا تفويض تعديل مالي ولا تغيير للأرصدة. نجح اختبار functions/test/ledgerReviews.test.js على محاكي Firestore للعزل والتزامن وانتهاء الطلب وتغيّر المستند ووجود القيد. لم ينشر أو يختبر على الإنتاج. انشر functions:ledgerReview قبل أندرويد Add approval center and refer ledger findings for review. لا ترحيل.
+
+### 114 — 2026-12-30 — Allow authorized managers to remove a specific device binding
+كانت الإزالة مرتبطة بطلب مسبق. أضفنا revokeEmployeeDevice في functions/index.js وfunctions/src/deviceRequests.js للتحقق من المسؤول والعضو ونسخة الاقتران وآخر نشاط وإغلاق الطلب وإشعاراته وتوثيق الإزالة ذريًا دون مساس ببقية الأجهزة أو القيود. نجح اختبار functions/test/deviceRevoke.test.js بمحاكي Firestore. لا إبطال لرمز الدخول، يتطلب اكتشاف الإزالة اتصال الجهاز. لم ينشر أو يختبر على هاتف. انشر functions:revokeEmployeeDevice قبل أندرويد Add synchronization and employee device reports. لا ترحيل.

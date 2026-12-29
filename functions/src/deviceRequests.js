@@ -54,3 +54,32 @@ exports.decide=onCall(async ({auth,data})=>{
     return {status:remove?"REMOVED":approve?"CLOSED":"DENIED"};
   });
 });
+
+// Revoke one observed binding, never a replacement registered after the manager opened the list.
+exports.revoke=onCall(async ({auth,data})=>{
+  const {companyId,memberId,deviceId,binding,seen}=data||{};
+  if(!auth || auth.uid===memberId || (auth.token.companyId && auth.token.companyId!==companyId) ||
+      ![companyId,memberId,deviceId].every(x=>typeof x==="string" && /^[\w-]{1,180}$/.test(x)) ||
+      typeof binding!=="string" || !Number.isSafeInteger(seen))
+    throw new HttpsError("permission-denied","Invalid session");
+  const db=admin.firestore(), company=db.collection("companies").doc(companyId);
+  return db.runTransaction(async tx=>{
+    const members=company.collection("members");
+    const actor=(await tx.get(members.doc(auth.uid))).data();
+    const ref=members.doc(memberId), target=(await tx.get(ref)).data();
+    if(!authorized(actor) || !target || target.isDeleted || target.role==="owner" ||
+       (authorized(target) && actor.role!=="owner"))
+      throw new HttpsError("permission-denied","Session scope");
+    const device=Object.hasOwn(target.devices||{},deviceId)?target.devices[deviceId]:null;
+    if(!device || (device.binding||"")!==binding || (device.lastSeenMs||0)!==seen)return {status:"STALE"};
+    const pending=await tx.get(company.collection("device_requests").doc(memberId));
+    tx.update(ref,new admin.firestore.FieldPath("devices",deviceId),admin.firestore.FieldValue.delete());
+    if(pending.exists && pending.get("previousDevice")===deviceId){
+      for(const uid of pending.get("recipients"))tx.delete(inbox(company,uid,pending.get("id")));
+      tx.delete(pending.ref);
+    }
+    tx.create(company.collection("staff_history").doc(),{actor:auth.uid,memberId,name:target.name||"",
+      previousDevice:deviceId,action:"DEVICE_REMOVED",createdAt:stamp()});
+    return {status:"REMOVED"};
+  });
+});
