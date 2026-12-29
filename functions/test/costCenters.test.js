@@ -8,7 +8,7 @@ test("cost allocation isolation, grouped costs, competing edits, audit and perio
   const {costCenters}=require("../index");
   t.after(()=>admin.app().delete());
   const companyId=randomUUID(), c=admin.firestore().collection("companies").doc(companyId);
-  await c.collection("members").doc("owner").set({role:"owner",isActive:true});
+  await c.collection("members").doc("owner").set({role:"owner",isActive:true,fullName:"Manager"});
   await c.collection("members").doc("staff").set({role:"cashier",isActive:true});
   const original={status:"POSTED",referenceType:"SALES",referenceId:"i",entryDate:200};
   await c.collection("journal_entries").doc("sale").set(original);
@@ -28,7 +28,16 @@ test("cost allocation isolation, grouped costs, competing edits, audit and perio
   await c.collection("periods").doc("current").set({until:175});
   await assert.rejects(call({version:1,parts:[]}),{code:"failed-precondition"});
   await c.collection("periods").doc("current").set({until:0});
-  await call({version:1,parts:[]});
+  await call({version:1,parts:[],reason:"Correction"});
+  const history={action:"history",key:"inv_i"};
+  await assert.rejects(call(history,"staff"),{code:"permission-denied"});
+  const audit=await call(history);
+  assert.deepEqual(audit.rows.map(d=>d.version),[2,1]);
+  assert.equal(audit.rows[0].actorName,"Manager");
+  assert.equal(audit.rows[0].reason,"Correction");
+  assert.deepEqual(audit.rows[0].parts,[]);
+  assert.deepEqual(audit.rows[0].before,parts);
+  assert.deepEqual((await call({...history,before:2})).rows.map(d=>d.version),[1]);
   assert.deepEqual((await c.collection("cost_allocations").doc("inv_i").collection("history").doc("2").get()).get("before"),parts);
   assert.deepEqual((await c.collection("journal_entries").doc("sale").get()).data(),original);
 });

@@ -34,6 +34,18 @@ exports.costCenters=onCall(async ({auth,data})=>{
     check(actor?.isActive===true && !actor.isDeleted && (manager ||
       (actor.role==="accountant" && actor.permissions?.canViewReports===true &&
       actor.permissions?.canViewCostPrice===true)),"permission-denied");
+    if(action==="history"){
+      check(manager || actor.permissions?.canManageJournals===true,"permission-denied");
+      const {key,before}=data;
+      check(valid(key) && /^(je|inv)_/.test(key));
+      let query=allocations.doc(key).collection("history").orderBy("version","desc");
+      if(before!==undefined){
+        check(Number.isSafeInteger(before) && before>0);
+        query=query.startAfter(before);
+      }
+      const page=await tx.get(query.limit(31));
+      return {more:page.size>30,rows:page.docs.slice(0,30).map(doc=>doc.data())};
+    }
     if(action==="read"){
       check(Array.isArray(keys) && keys.length>0 && keys.length<=100 &&
         keys.every(k=>valid(k) && /^(je|inv)_/.test(k)));
@@ -61,7 +73,10 @@ exports.costCenters=onCall(async ({auth,data})=>{
     const ref=allocations.doc(key);
     const old=(await tx.get(ref)).data();
     check((old?.version||0)===version,"aborted");
-    const next={version:version+1,parts:clean,actor:auth.uid,updatedAt:Date.now(),entryId};
+    const reason=data.reason??"";
+    check(typeof reason==="string" && reason.length<=180);
+    const actorName=String(actor.fullName || actor.displayName || actor.name || auth.uid).slice(0,120);
+    const next={version:version+1,parts:clean,actor:auth.uid,actorName,reason:reason.trim(),updatedAt:Date.now(),entryId};
     tx.set(ref,next);
     tx.create(ref.collection("history").doc(String(next.version)),{...next,before:old?.parts||[]});
     return {key,version:next.version};

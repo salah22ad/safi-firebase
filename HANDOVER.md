@@ -102,3 +102,6 @@
 
 ### 103 — 2026-12-29 — Version and audit company cost allocations
 أضيفت دالة costCenters في index وsrc/costCenters لتوزيع قيد أو فاتورة وتكلفتها حسب نسب مجموعها 100٪، مع رقم نسخة وسجل قبل وبعد ومنع التعديل على الفترة المقفلة. تحفظ تحت الشركة دون تعديل الأستاذ أو أرصدة المزامنة. نجح costCenters.test على المحاكي للعزل والتعارض والنسب والإقفال والتاريخ. لم يُختبر الإنتاج. انشر functions:costCenters قبل أندرويد Reconcile cost centers with ledger profit.
+
+### 104 — 2026-12-29 — Expose paged allocation history to authorized reviewers
+أضيف إلى costCenters اسم المنفذ والسبب الاختياري وسجل قبل وبعد بصفحات من 30 تعديلاً. لا يغير القيود ولا يكشف السجل لغير المدير أو المحاسب المخوّل. نجح costCenters.test للمراجعة والعزل والتنقل على المحاكي. لم يختبر الإنتاج. حدّث functions:costCenters قبل أندرويد Inspect cost allocation changes and record reasons.
