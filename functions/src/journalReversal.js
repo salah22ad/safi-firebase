@@ -32,6 +32,7 @@ exports.reverseJournalEntry = onCall(async (request) => {
   const origRef = compRef.collection("journal_entries").doc(entryId);
   const related=compRef.collection("journal_entries").where("referenceId","==",entryId);
   const hasReversal=snapshot=>snapshot.docs.some(d=>d.get("referenceType")==="REVERSAL" && !d.get("isDeleted"));
+  if (entryId.startsWith("asset_") || reversalEntry?.id?.startsWith("asset_")) throw new HttpsError("failed-precondition","Asset entry");
   if (checkOnly) {
     const [source,claim]=await db.getAll(origRef,compRef.collection("payroll_sources").doc(entryId));
     if (hasReversal(await related.get()) || !source.exists || source.get("status")!=="POSTED" || source.get("isDeleted") || source.get("reversedByEntryId"))

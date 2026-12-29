@@ -105,3 +105,6 @@
 
 ### 104 — 2026-12-29 — Expose paged allocation history to authorized reviewers
 أضيف إلى costCenters اسم المنفذ والسبب الاختياري وسجل قبل وبعد بصفحات من 30 تعديلاً. لا يغير القيود ولا يكشف السجل لغير المدير أو المحاسب المخوّل. نجح costCenters.test للمراجعة والعزل والتنقل على المحاكي. لم يختبر الإنتاج. حدّث functions:costCenters قبل أندرويد Inspect cost allocation changes and record reasons.
+
+### 105 — 2026-12-29 — Guard monthly fixed asset depreciation in a single transaction
+لم يكن للأصول سجل إهلاك. أضفنا في functions/src/fixedAssets.js وfunctions/index.js دالة manageAssets لتسجيل أصل قائم دون تكرار الشراء ومراجعة أقساط القسط الثابت ضمن الشركة. يُعتمد الشهر المكتمل بتوقيت +3 فقط ويُحدّث المجمع والقيد وإشارة المزامنة ذريًا. تحمي firestore.rules وjournalReversal.js القيد من الإنشاء والعكس المباشرين. تحقق محاكي functions/test/fixedAssets.test.js من الصلاحيات والعزل والتقريب والإقفال وتنافس اعتمادين والعكس. أضيف اختبار القواعد إلى tests/staff.mjs. لم ننشر أو نختبر الإنتاج. انشر manageAssets وreverseJournalEntry والقواعد قبل أندرويد Review and approve monthly depreciation from financial reports. للتجربة فقط حتى إضافة التصحيح والبيع والاستبعاد.

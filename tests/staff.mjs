@@ -25,6 +25,9 @@ try {
     await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"payroll")));
     await assertFails(setDoc(doc(db,base+"payroll/new"),{state:"PAID"}));
     await assertFails(setDoc(doc(db,base+"journal_entries/payroll_fake"),{entryDate:1000}));
+    await assertFails(setDoc(doc(db,base+"journal_entries/asset_fake"),{entryDate:1000}));
+    await assertFails(setDoc(doc(db,base+"journal_entries/fake_dep"),{entryDate:1000,referenceType:"ASSET_DEPRECIATION"}));
+    await assertFails(setDoc(doc(db,base+"fixed_assets/fake"),{cost:100}));
     await assertFails(setDoc(doc(db,base+"staff_history/new"),{action:"LOGIN"}));
     await assertFails(updateDoc(doc(db,base+"staff_history/event"),{action:"UPDATE"}));
   }
