@@ -13,6 +13,7 @@ exports.allocate=async (tx,company,record,selected,date)=>{
   const totals={advance:0,shortage:0};
   const allocations=[];
   const claims=[];
+  const locks=new Map();
   const journals=company.collection("journal_entries");
   const legacy={advance:0,shortage:0};
   if(picks.length){
@@ -43,6 +44,11 @@ exports.allocate=async (tx,company,record,selected,date)=>{
     const reversals=await tx.get(journals.where("referenceId","==",id));
     requireSource(!reversals.docs.some(d=>d.get("referenceType")==="REVERSAL" && !d.get("isDeleted")));
     if(!source.referenceType.startsWith("SHIFT_REALLOC_") && kind==="shortage"){
+      const key=shortageKey(source);
+      const lock=company.collection("payroll_shift_locks").doc(key);
+      const previous=(await tx.get(lock)).get("sourceId");
+      requireSource((!previous || previous===id) && !locks.has(key));
+      locks.set(key,id);
       const related=await tx.get(journals.where("referenceId","==",source.referenceId));
       requireSource(!related.docs.some(d=>d.get("referenceType")==="SHIFT_REALLOC_"+source.referenceType &&
         d.get("status")==="POSTED" && !d.get("isDeleted")));
@@ -56,6 +62,15 @@ exports.allocate=async (tx,company,record,selected,date)=>{
     allocations.push({id,amount,kind,number:source.entryNumber||id});
   }
   requireSource(totals.advance===record.advance && totals.shortage===record.shortage);
+  for(const [key,sourceId] of locks)
+    tx.set(company.collection("payroll_shift_locks").doc(key),{sourceId});
   for(const claim of claims) tx.set(claim.ref,{employeeId:record.employeeId,used:claim.used});
   return allocations;
 };
+
+function shortageKey(source){
+  requireSource(["SHIFT_SHORTAGE","SHIFT_HANDOVER_SHORTAGE"].includes(source.referenceType) &&
+    typeof source.referenceId==="string" && /^[\w-]{1,128}$/.test(source.referenceId));
+  return "SHIFT_REALLOC_"+source.referenceType+"_"+source.referenceId;
+}
+exports.shortageKey=shortageKey;

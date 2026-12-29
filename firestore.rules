@@ -223,9 +223,16 @@ service cloud.firestore {
           && request.auth.token.get("companyId",companyId) == companyId;
         allow write: if false;
       }
+      function transferAllowed(data) {
+        let kind = data.get('referenceType','');
+        return !(kind in ['SHIFT_REALLOC_SHIFT_SHORTAGE','SHIFT_REALLOC_SHIFT_HANDOVER_SHORTAGE'])
+          || (data.referenceId.matches('^[a-zA-Z0-9_-]{1,128}$')
+            && !exists(/databases/$(database)/documents/companies/$(companyId)/payroll_shift_locks/$(kind + '_' + data.referenceId)));
+      }
       match /journal_entries/{entryId} {
         allow read: if isActiveMember(companyId);
         allow create: if !entryId.matches("payroll_.*") && isActiveMember(companyId) && unlocked(request.resource.data,'entryDate')
+          && transferAllowed(request.resource.data)
           && !(request.resource.data.get('referenceType','') in ['PAYROLL_ACCRUAL','PAYROLL_PAYMENT'])
           && (request.resource.data.get('referenceType','') != 'REVERSAL'
             || (!request.resource.data.referenceId.matches('payroll_.*')

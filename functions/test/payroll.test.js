@@ -19,7 +19,7 @@ test("payroll authorization, concurrent posting and independent settlement",asyn
   const source=(type,value,accountId="emp")=>({status:"POSTED",referenceType:type,referenceId:"ref"+type,
     entryDate:1000,totalDebit:value,totalCredit:value,lines:[{accountId,debit:value},{accountId:"cash",credit:value}]});
   await put("journal_entries/advance",source("PAYMENT",250));
-  await put("journal_entries/short",source("SHIFT_SHORTAGE",50));
+  await put("journal_entries/short",source("SHIFT_SHORTAGE",75));
   await put("journal_entries/another",source("PAYMENT",250,"other"));
   const allocations=[{id:"advance",amount:20000},{id:"short",amount:5000}];
   const data={allocations,companyId,employeeId:"e",month:"2024-01",salary:100000,allowance:5000,commission:500,
@@ -42,7 +42,22 @@ test("payroll authorization, concurrent posting and independent settlement",asyn
   await put("journal_entries/rev",{referenceId:"advance",referenceType:"REVERSAL"});
   await assert.rejects(call(),/PAYROLL_SOURCE/);
   await put("journal_entries/rev",{isDeleted:true});
+  await put("journal_entries/transferred",{referenceId:"refSHIFT_SHORTAGE",referenceType:"SHIFT_REALLOC_SHIFT_SHORTAGE",status:"POSTED"});
+  await assert.rejects(call(),/PAYROLL_SOURCE/);
+  const lock=c.collection("payroll_shift_locks").doc("SHIFT_REALLOC_SHIFT_SHORTAGE_refSHIFT_SHORTAGE");
+  assert.equal((await lock.get()).exists,false);
+  await put("journal_entries/transferred",{isDeleted:true});
   await race({});
+  assert.equal((await lock.get()).get("sourceId"),"short");
+  const {backfill}=require("../scripts/shiftLocks");
+  await lock.delete();
+  assert.equal((await backfill(c)).needed,1);
+  assert.equal((await lock.get()).exists,false);
+  assert.equal((await backfill(c,true)).created,1);
+  assert.equal((await backfill(c,true)).existing,1);
+  await put("journal_entries/late",{referenceId:"refSHIFT_SHORTAGE",referenceType:"SHIFT_REALLOC_SHIFT_SHORTAGE",status:"POSTED"});
+  assert.deepEqual((await backfill(c,true)).conflicts,["short"]);
+  await put("journal_entries/late",{isDeleted:true});
   await assert.rejects(call({month:"2024-02"}),/PAYROLL_SOURCE/);
   await assert.rejects(call({action:"pay",boxId:"b"}),/Base currency/);
   await put("currencies/r",{isBaseCurrency:true});

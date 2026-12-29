@@ -13,6 +13,8 @@ try {
     for(const role of ["admin","cashier","owner"])
       await setDoc(doc(db,base+"members/"+role),{role,isActive:true});
     await updateDoc(doc(db,base+"members/cashier"),{devices:{one:{},two:{}}});
+    await setDoc(doc(db,base+"payroll_shift_locks/SHIFT_REALLOC_SHIFT_SHORTAGE_s1"),{sourceId:"used"});
+    await setDoc(doc(db,base+"payroll_shift_locks/SHIFT_REALLOC_SHIFT_HANDOVER_SHORTAGE_s2"),{sourceId:"used2"});
     await setDoc(doc(db,base+"payroll_sources/used"),{used:100});
     await setDoc(doc(db,base+"staff_history/event"),{action:"LOGIN"});
   });
@@ -30,6 +32,13 @@ try {
   await assertFails(setDoc(doc(self,base+"payroll_sources/used"),{used:0}));
   await assertFails(setDoc(doc(self,base+"journal_entries/rev"),{entryDate:1000,referenceType:"REVERSAL",referenceId:"used"}));
   await assertSucceeds(setDoc(doc(self,base+"journal_entries/rev"),{entryDate:1000,referenceType:"REVERSAL",referenceId:"unused"}));
+  const transfer=(referenceType,referenceId)=>setDoc(doc(self,base+"journal_entries/"+referenceType+referenceId),
+    {entryDate:1000,referenceType,referenceId});
+  await assertFails(transfer("SHIFT_REALLOC_SHIFT_SHORTAGE","s1"));
+  await assertFails(transfer("SHIFT_REALLOC_SHIFT_HANDOVER_SHORTAGE","s2"));
+  await assertSucceeds(transfer("SHIFT_REALLOC_SHIFT_HANDOVER_SHORTAGE","s1"));
+  await assertSucceeds(transfer("SHIFT_REALLOC_SHIFT_SHORTAGE","s2"));
+  await assertFails(setDoc(doc(self,base+"payroll_shift_locks/new"),{sourceId:"fake"}));
   const profile=doc(self,base+"members/cashier");
   await assertFails(updateDoc(profile,{devices:{one:{}}}));
   await assertSucceeds(updateDoc(profile,{devices:{two:{}}}));
