@@ -111,3 +111,6 @@
 
 ### 108 — 2026-12-29 — Prototype hosted quotation walkthrough and inventory help screens
 لم يوجد دليل مستضاف لعرض السعر. أضيف نموذج عربي مستقل بأربع خطوات في public/help/ar/Quotation.html ودراسة GUIDE108 لجرد الأنشطة والتقارير وربطها لاحقًا بمفتاح الشاشة دون بيانات المستخدم. نجح اختبار التنقل والإعادة عبر Node. لم يُختبر متصفح الهاتف ولم يُنشر Hosting. لا تغيير محاسبي أو مزامنة. راجع public قبل النشر. يرتبط بكوميت أندرويد Separate quotation workspace and print issued offers.
+
+### 109 — 2026-12-29 — Add hosted sales, dashboard and quick expense walkthroughs
+كان دليل عرض السعر منفردًا. أضفنا في public/help/ar صفحات SalesActivity.html وMainActivity.html وQuickExpense.html للمبيعات وتخصيص البطاقات وتقرير الفترة والمصروف السريع. تستخدم المحاكاة بيانات افتراضية دون أي كتابة محاسبية أو مزامنة أو إرسال معلومات المنشأة. اختُبر تحميل الأدلة الأربعة في Chromium بعرض 320 و1280 وتغيير الفترة وترتيب البطاقات وفتح التقرير ورفض المبلغ الفارغ وخصم ٣٬٠٠٠ تجريبيًا. لم يُختبر الربط على هاتف أو النشر الحي. انشر Hosting لمشروع safi-hpp قبل توزيع كوميت أندرويد Connect screen help, localize seeded accounts and reorder navigation. لا ترحيل.

@@ -1,0 +1,28 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسجيل مصروف سريع • صافي برو</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(circle at 85% 10%,#d6f6e9,transparent 55%),#f3f8f6;color:#142e29;margin:0;font:16px/1.7 system-ui,sans-serif}main{display:grid;grid-template-columns:1fr minmax(320px,394px);align-items:center;gap:6vw;width:min(92%,940px);margin:6vh auto}small{color:#096953;font-weight:bold}h1{font-size:clamp(26px,4vw,46px);margin:8px 0}h2{font-size:20px}progress{width:100%;accent-color:#00735c;height:9px}article{box-shadow:0 16px 50px #00372819;border:6px solid #14352e;border-radius:32px;background:#f1f6f4;padding:15px;min-height:480px}button,input,select,section{border:1px solid #cedfd8;border-radius:15px;background:white;color:inherit;padding:11px;font:inherit;width:100%;margin:5px 0}button{font-weight:bold;cursor:pointer;min-height:46px}button:hover{background:#dcf4ec;color:#075e4c}button:focus-visible{outline:3px solid #e49819}.row{display:flex;gap:6px;align-items:center}.green,.go{background:linear-gradient(120deg,#004f40,#007b60);color:white;border:none}.go{outline:3px solid #efa923;outline-offset:1px}.green strong{font-size:30px;display:block}.row>*{flex:1;min-width:0}#panel{animation:enter .35s ease-out}aside{color:#576c65;font-size:14px}#hint{font-size:19px}#error{color:#ae331f}a{color:#00664d} @keyframes enter{from{opacity:.2;transform:translateY(9px)}}@media(prefers-reduced-motion:reduce){#panel{animation:none}}@media(max-width:730px){main{display:block;margin:12px auto}article{margin-top:14px;min-height:0}#hint{margin:6px 0;font-size:16px}button{padding:9px}}
+</style><main><div><small>صافي برو　 /　 دليل تفاعلي</small><h1>تسجيل مصروف سريع</h1><aside>تجربة ببيانات افتراضية لا تؤثر في حساباتك</aside><progress id="bar"></progress><div id="hint" aria-live="polite"></div><button onclick="location.reload()">↻ إعادة التجربة</button></div><article><b>☰　 متجر النخيل</b><div id="panel"></div></article></main>
+<script>
+const $=id=>document.getElementById(id)
+function show(n,total,msg,html){
+ $('bar').max=total;$('bar').value=n
+ $('hint').textContent=n+' / '+total+'　'+msg
+ $('panel').innerHTML=html
+ $('panel').getAnimations().forEach(a=>{a.cancel();a.play()})
+}
+const money=v=>v.toLocaleString('en-US',{maximumFractionDigits:2})
+const cash=v=>'<section class="green">النقد المتاح<strong>'+money(v)+' ر.ي</strong></section>'
+const balance=67554.24
+show(1,3,'اضغط مصروف سريع من اختصارات الرئيسية.',cash(balance)+'<section>موجز اليوم　▾</section><button class="go" onclick="expenseForm()">⚡ مصروف سريع</button>')
+function expenseForm(){
+ show(2,3,'اختر إيجارًا وأدخل 3000 كما في المثال، ثم راجع الصندوق والمبلغ قبل الخصم.',
+ '<h2>تسجيل مصروف تشغيلي سريع</h2><label>الفئة<select id="kind"><option>رواتب</option><option>كهرباء ومياه</option><option>إيجار</option><option>صيانة وإصلاح</option><option>نقل ومواصلات</option><option>مصروف آخر</option></select></label><label>المبلغ<input id="amount" inputmode="decimal" placeholder="3,000"></label><section>الصندوق الرئيسي • '+money(balance)+' ر.ي</section><label>ملاحظة اختيارية<input placeholder="إيجار المحل"></label><div id="error" role="alert"></div><button class="go" onclick="save()">حفظ تجريبي وخصم من الصندوق</button>')
+}
+function save(){
+ let raw=$('amount').value.trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace('٫','.').replace(/٬/g,',')
+ let v=Number(raw.replace(/,/g,''))
+ if(!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(raw)||v<=0||v>balance){$('error').textContent='أدخل مبلغًا موجبًا ضمن رصيد الصندوق.';return}
+ show(3,3,'تم الخصم داخل المحاكاة فقط. راجع الفرق بين الرصيدين.',cash(balance-v)+'<section>✓ '+$('kind').value+'<br>قبل الخصم　'+money(balance)+'<br>المصروف　'+money(v)+'<br>المتبقي　'+money(balance-v)+' ر.ي</section><a href="MainActivity.html">دليل الرئيسية ←</a>')
+}
+</script></html>

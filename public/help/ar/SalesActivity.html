@@ -1,0 +1,47 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاتورة مبيعات • دليل صافي برو</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#12352f;background:radial-gradient(ellipse at top right,#d7f4e9,transparent 60%),#f5f8f7;font:16px/1.75 system-ui,sans-serif;min-height:100vh}main{width:min(960px,94%);margin:auto;padding:4vh 0}header,.line,nav{display:flex;justify-content:space-between;align-items:center;gap:10px}header{border-bottom:1px solid #cbded9;padding-bottom:14px}strong{color:#00694e}small{font-size:13px;color:#506960}article{display:grid;grid-template-columns:1fr 1.1fr;gap:6%;align-items:center;margin-top:4vh}h1{font-size:clamp(23px,3vw,34px);margin:8px 0}p{margin:6px 0 16px}button{cursor:pointer;font:inherit;font-weight:650;border:1px solid #c5dcd3;border-radius:14px;padding:9px 15px;background:white;color:#00664f;min-height:44px}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){border-color:#007a55}button:focus-visible{outline:3px solid #dd921a}.go{background:#006c50;border:0;color:white;width:100%;margin:7px 0}.phone{background:#f1f6f4;border:6px solid #173c34;border-radius:34px;box-shadow:0 22px 55px #0f453729;overflow:hidden}.bar{background:#e2f2ec;padding:16px 20px;font-size:18px;font-weight:bold}.inside{padding:15px;min-height:360px}.card,.paper{border:1px solid #d7e4df;border-radius:19px;padding:16px;background:white;margin-bottom:12px}.paper{border-radius:4px;box-shadow:0 5px 12px #17473812;text-align:center}.paper .line{border-bottom:1px dashed #bfcfc9;padding:9px 0}.hero{background:linear-gradient(120deg,#004734,#008562);color:white;padding:23px;border-radius:22px;margin-bottom:16px}.hero b{display:block;font-size:30px;margin:15px 0}.hero span{border-radius:40px;background:#ffffff25;padding:5px 15px;font-size:14px}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles>*{text-align:center;border-radius:18px;padding:14px 5px;background:white}.tiles button{background:#def5e9}.tiles svg{display:block;margin:0 auto 8px;width:30px;height:30px}nav{margin-top:16px}.tag{color:#00674f;background:#dbf3e8;padding:4px 10px;border-radius:18px;font-size:13px}.line{padding:6px 0;flex-wrap:wrap}.line b{font-variant-numeric:tabular-nums}hr{border:0;border-top:1px solid #dbe7e3}.hint{padding:12px;border-inline-start:3px solid #ce8b24;background:#fff6df;border-radius:10px;font-size:14px}footer{text-align:center;margin:24px 0;color:#56716b;font-size:13px}progress{width:100%;height:8px;accent-color:#007557}select{font:inherit;color:inherit;background:white;max-width:100%;border:1px solid #bbd6cc;padding:8px;border-radius:12px}h2{font-size:19px;margin:4px 0 12px}.qty{display:flex;align-items:center;gap:18px;justify-content:center;margin:14px 0}.qty b{font-size:22px}.money{font-size:22px;color:#006c50}.target{outline:2px solid #e69e27;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.inside{animation:show .32s ease-out}.target{animation:pulse 1.6s infinite}@keyframes show{from{transform:translateY(12px);opacity:.3}}@keyframes pulse{50%{box-shadow:0 0 0 7px #e69e2733}}}
+@media(max-width:720px){main{width:min(94%,465px);padding-top:12px}article{display:block;margin-top:12px}.phone{margin-top:14px;border-width:3px}.inside{min-height:0;padding:12px}.hero{padding:14px}.hero b{margin:4px 0}.hint{padding:6px 10px}p{margin-bottom:8px}nav{margin-top:8px}header{padding-bottom:8px}body{font-size:15px}}
+</style>
+<main><header><strong>صافي برو　/　دليل المبيعات</strong><span class="tag">تجربة تعليمية</span></header><article><section><div class="line"><small>إضافة فاتورة مبيعات</small><strong id="counter"></strong></div><progress max="7"></progress><div aria-live="polite" id="lesson"></div><nav><button id="back">→ السابق</button><button id="reset">إعادة التدريب ↻</button></nav></section><section class="phone" id="screen" aria-label="تدريب عملي"></section></article><footer>بيانات افتراضية للتدريب فقط • لا تتغير حساباتك أو كميات المخزون ولا يُرسل شيء إلى الطابعة.</footer></main>
+<script>
+const $=s=>document.querySelector(s), price=150;
+let step,qty,credit,customer;
+const cash='عميل نقدي',named='أحمد سالم';
+function reset(){step=0;qty=1;credit=false;customer=cash;render()}
+function money(n){return '<bdi>'+n.toLocaleString('en-US')+'</bdi> ر.ي'}
+function line(k,v){return '<div class="line"><span>'+k+'</span><b>'+v+'</b></div>'}
+function go(t){return '<button class="go target" onclick="next()">'+t+'</button>'}
+function next(){if(step<6)step++;else return reset();render()}
+function adjust(n){qty=Math.min(10,Math.max(1,qty+n));render()}
+function choose(c){credit=c;if(c)customer=named;render()}
+function render(){
+const total=price*qty,paid=credit?0:total,mode=credit?'آجل':'نقدًا';
+const lessons=[
+['افتح فاتورة مبيعات','اضغط على «فاتورة بيع» في الاختصارات الرئيسية. اتبع الإطار الذهبي داخل المحاكاة.','إذا طلب التطبيق فتح وردية، افتحها أولًا وفق صلاحياتك.'],
+['اختر العميل وطريقة البيع','جرّب البيع نقدًا أو آجلًا، ثم اضغط «إضافة صنف». في التطبيق اضغط على اسم العميل لفتح بيانات الفاتورة.',credit?'اخترنا عميلًا مسجلًا لأن المبلغ سيُضاف إلى حسابه.':'يمكنك إبقاء «عميل نقدي» عند البيع المباشر.'],
+['حدّد الصنف','اضغط على بطاقة المياه المعدنية لاختيارها. في التطبيق يمكنك البحث بالاسم أو الباركود، أو استخدام الشبكة السريعة.','تحقق من الوحدة والكمية المتوفرة قبل الإضافة.'],
+['اضبط الكمية','جرّب زر + لزيادة الكمية وراقب تغيّر إجمالي السطر، ثم اضغط «إضافة».','سعر الحبة 150 ر.ي. الحد الأعلى في المثال 10 حبات.'],
+['راجع الفاتورة','تحقق من العميل والأصناف والمبلغ المدفوع، ثم اختر «حفظ وترحيل».',credit?'هذا المثال بيع آجل بالكامل، والمبلغ المدفوع صفر.':'في هذا المثال دفع العميل كامل الإجمالي نقدًا.'],
+['أكّد الترحيل','راجع المبلغ مرة أخيرة. اضغط «ترحيل» لإكمال التدريب أو ارجع لتعديل البيانات.','في التطبيق الفعلي يؤثر الترحيل على المخزون والحسابات.'],
+['اكتملت الفاتورة التجريبية','هذا نموذج للإيصال بعد الترحيل. يظهر رقم الفاتورة النهائي بدل الرقم المؤقت.','تظهر المعاينة الحرارية عند تفعيلها من إعدادات الطباعة. يمكنك الآن إعادة التدريب وتجربة طريقة الدفع الأخرى.']
+][step];
+$('#counter').textContent=(step+1)+' / 7';$('progress').value=step+1;$('#back').disabled=step===0;
+$('#lesson').innerHTML='<h1>'+lessons[0]+'</h1><p>'+lessons[1]+'</p><div class="hint">'+lessons[2]+'</div>';
+const info=line('العميل',customer)+line('طريقة البيع',mode),item=line('مياه معدنية',money(total))+'<small>'+qty+' حبة × '+money(price)+'</small>',sums=line('الإجمالي',money(total))+line('المدفوع',money(paid))+line('المتبقي',money(total-paid));
+let html='';
+switch(step){
+case 0:html='<div class="hero">صافي السيولة<b>67,506 ر.ي</b><span>اليوم</span>　الأسبوع　الشهر</div><div class="tiles"><button class="target" onclick="next()"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 14h20l3 13H3zM10 14V4h12v10M13 8h6M8 22h16M10 18h3m3 0h3"/></svg>فاتورة بيع</button><div>فاتورة شراء</div><div>سند قبض / صرف</div><div>مصروف سريع</div></div>';break;
+case 1:html='<div class="card"><bdi>TMP-SAL-0138</bdi><hr><label class="line">العميل<select onchange="customer=this.value" '+(credit?'disabled':'')+'><option>'+cash+'</option><option '+(customer===named?'selected':'')+'>'+named+'</option></select></label><div class="line">طريقة البيع <button aria-pressed="'+!credit+'" onclick="choose(false)">'+(!credit?'✓ ':'')+'نقدًا</button><button aria-pressed="'+credit+'" onclick="choose(true)">'+(credit?'✓ ':'')+'آجل</button></div></div>'+go('＋ إضافة صنف');break;
+case 2:html='<h2>اختيار صنف للفاتورة</h2><button class="target" style="width:100%" onclick="next()">'+line('مياه معدنية','150 ر.ي')+line('حبة','المخزون 10 حبات')+'</button>';break;
+case 3:html='<div class="card"><h2>مياه معدنية</h2>'+line('سعر البيع للحبة',money(price))+'<div class="qty" dir="ltr"><button aria-label="تقليل الكمية" onclick="adjust(-1)" '+(qty===1?'disabled':'')+'>−</button><b>'+qty+'</b><button aria-label="زيادة الكمية" onclick="adjust(1)" '+(qty===10?'disabled':'')+'>+</button></div><div aria-live="polite">'+line('إجمالي السطر',money(total))+'</div></div>'+go('إضافة');break;
+case 4:html='<div class="card">'+info+'<hr>'+item+'</div><div class="card">'+sums+'</div>'+go('حفظ وترحيل');break;
+case 5:html='<div class="card"><h2>تأكيد الترحيل</h2>'+info+'<hr>'+sums+'</div>'+go('ترحيل');break;
+case 6:html='<div class="paper"><strong>✓ فاتورة مبيعات تدريبية</strong><br><bdi>SAL-000138</bdi>'+info+item+sums+'</div><button class="go" onclick="reset()">تجربة فاتورة أخرى</button>';
+}
+$('#screen').innerHTML='<div class="bar">'+(step===0?'الرئيسية':step===6?'معاينة الطباعة الحرارية':'المبيعات')+'</div><div class="inside">'+html+'</div>';
+}
+$('#back').onclick=()=>{if(step){step--;render()}};$('#reset').onclick=reset;reset();
+</script></html>

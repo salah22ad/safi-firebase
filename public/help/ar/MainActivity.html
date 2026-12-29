@@ -1,0 +1,40 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الرئيسية وموجز اليوم • صافي برو</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(circle at 85% 10%,#d6f6e9,transparent 55%),#f3f8f6;color:#142e29;margin:0;font:16px/1.7 system-ui,sans-serif}main{display:grid;grid-template-columns:1fr minmax(320px,394px);align-items:center;gap:6vw;width:min(92%,940px);margin:6vh auto}small{color:#096953;font-weight:bold}h1{font-size:clamp(26px,4vw,46px);margin:8px 0}h2{font-size:20px}progress{width:100%;accent-color:#00735c;height:9px}article{box-shadow:0 16px 50px #00372819;border:6px solid #14352e;border-radius:32px;background:#f1f6f4;padding:15px;min-height:480px}button,input,select,section{border:1px solid #cedfd8;border-radius:15px;background:white;color:inherit;padding:11px;font:inherit;width:100%;margin:5px 0}button{font-weight:bold;cursor:pointer;min-height:46px}button:hover{background:#dcf4ec;color:#075e4c}button:focus-visible{outline:3px solid #e49819}.row{display:flex;gap:6px;align-items:center}.green,.go{background:linear-gradient(120deg,#004f40,#007b60);color:white;border:none}.go{outline:3px solid #efa923;outline-offset:1px}.green strong{font-size:30px;display:block}.row>*{flex:1;min-width:0}#panel{animation:enter .35s ease-out}aside{color:#576c65;font-size:14px}#hint{font-size:19px}#error{color:#ae331f}a{color:#00664d} @keyframes enter{from{opacity:.2;transform:translateY(9px)}}@media(prefers-reduced-motion:reduce){#panel{animation:none}}@media(max-width:730px){main{display:block;margin:12px auto}article{margin-top:14px;min-height:0}#hint{margin:6px 0;font-size:16px}button{padding:9px}}
+</style><main><div><small>صافي برو　 /　 دليل تفاعلي</small><h1>الرئيسية وموجز اليوم</h1><aside>تجربة ببيانات افتراضية لا تؤثر في حساباتك</aside><progress id="bar"></progress><div id="hint" aria-live="polite"></div><button onclick="location.reload()">↻ إعادة التجربة</button></div><article><b>☰　 متجر النخيل</b><div id="panel"></div></article></main>
+<script>
+const $=id=>document.getElementById(id)
+function show(n,total,msg,html){
+ $('bar').max=total;$('bar').value=n
+ $('hint').textContent=n+' / '+total+'　'+msg
+ $('panel').innerHTML=html
+ $('panel').getAnimations().forEach(a=>{a.cancel();a.play()})
+}
+const money=v=>v.toLocaleString('en-US',{maximumFractionDigits:2})
+const cash=v=>'<section class="green">النقد المتاح<strong>'+money(v)+' ر.ي</strong></section>'
+const periods=['اليوم','الأسبوع','الشهر'], sales=[900,12500,33850],profits=[220,2600,7100]
+let period=0, cards=['مبيعاتي','ربحي','المشتريات'],hidden=new Set()
+function home(stage=1){
+ let values={'مبيعاتي':sales[period],'ربحي':profits[period],'المشتريات':[510,6200,13000][period]}
+ show(stage,5,['','اختر الشهر لتحديث البطاقات، ثم افتح موجز اليوم.','يبقى الموجز خاصًا باليوم. اضغط تخصيص البطاقات.','','اضغط مبيعاتي لعرض تقرير الفترة المحددة.'][stage],
+ cash(67906)+'<div class="row">'+periods.map((t,i)=>'<button class="'+(period===i?'green':'')+'" onclick="period='+i+';home()">'+t+'</button>').join('')+'</div>'+
+ '<div class="row"><button class="'+(stage===1?'go':'')+'" onclick="home('+(stage===2?1:2)+')">موجز اليوم '+(stage===2?'▴':'▾')+'</button><button class="'+(stage===2?'go':'')+'" onclick="edit()">تخصيص البطاقات</button></div>'+
+ (stage===2?'<section>بلغت مبيعات اليوم 900 ر.ي مقابل 750 أمس، بزيادة 20٪. صافي الربح 220 ر.ي.</section>':'')+
+ cards.filter(t=>!hidden.has(t)).map(t=>t==='مبيعاتي'?'<button class="go" onclick="report()">مبيعاتي　'+money(values[t])+' ر.ي</button>':'<section>'+t+'　<b>'+money(values[t])+' ر.ي</b></section>').join('')+'<section>آخر الحركات<br>فاتورة مبيعات　+ 900 ر.ي</section>')
+}
+function moveCard(i,d){let t=cards.splice(i,1)[0];cards.splice(i+d,0,t);edit()}
+function edit(){
+ show(3,5,'رتّب البطاقات بالأسهم أو أخفِ بطاقة. أبقِ المبيعات ظاهرة لمتابعة التدريب.',
+ '<h2>تخصيص البطاقات</h2>'+cards.map((t,i)=>'<section><label><input style="width:auto" type="checkbox" '+(hidden.has(t)?'':'checked')+' onchange="toggle('+i+',this.checked)"> '+t+'</label><div class="row">'+(i?'<button onclick="moveCard('+i+',-1)">↑ أعلى</button>':'')+(i<cards.length-1?'<button onclick="moveCard('+i+',1)">↓ أسفل</button>':'')+'</div></section>').join('')+'<button class="go" onclick="home(4)">تطبيق</button>')
+ toggleState()
+}
+function toggle(i,on){if(on)hidden.delete(cards[i]);else hidden.add(cards[i]);toggleState()}
+function toggleState(){document.querySelector('.go').disabled=hidden.has('مبيعاتي')}
+function report(){
+ let v=sales[period]
+ show(5,5,'طابق إجمالي التقرير مع بطاقة المبيعات. يمكنك العودة وتغيير الفترة.',
+ '<section class="green">المبيعات حسب العميل · '+periods[period]+'<strong>'+money(v)+' ر.ي</strong></section><section>عميل نقدي　'+money(v*.8)+'<progress value="80" max="100"></progress>عميل آجل　'+money(v*.2)+'<progress value="20" max="100"></progress></section><button onclick="home()">العودة للرئيسية</button><a href="QuickExpense.html">تجربة مصروف سريع ←</a>')
+}
+home()
+</script></html>
