@@ -217,6 +217,33 @@ service cloud.firestore {
       }
 
       // القيود اليومية: إنشاء فقط من العميل، العكس والتعديل يتم عبر Cloud Function
+      match /quotations/{draftId} {
+        function seller() {
+          let m = memberDoc(companyId).data;
+          return isActiveMember(companyId) && !m.get('isDeleted',false)
+            && request.auth.token.get('companyId',companyId)==companyId
+            && (m.role in ['owner','admin'] || m.get('permissions',{}).get('canOpenPOS',false)==true);
+        }
+        function own() { return seller() && resource.data.author==request.auth.uid; }
+        allow get: if seller() && (resource==null || resource.data.author==request.auth.uid);
+        allow list: if own();
+        allow create: if seller() && draftId.matches('[a-zA-Z0-9_-]{1,128}')
+          && request.resource.data.keys().hasOnly(['author','state','issued','expires','payload','terms'])
+          && request.resource.data.author==request.auth.uid && request.resource.data.state=='SENT'
+          && request.resource.data.issued==request.time && request.resource.data.expires is timestamp
+          && request.resource.data.expires>request.time
+          && request.resource.data.expires<=request.time+duration.value(366,'d')
+          && request.resource.data.payload is string && request.resource.data.payload.size()>0
+          && request.resource.data.payload.size()<=500000
+          && request.resource.data.terms is string && request.resource.data.terms.size()<=120;
+        allow update: if own() && resource.data.state=='SENT' && resource.data.expires>request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','reason','decided'])
+          && request.resource.data.decided==request.time
+          && ((request.resource.data.state=='ACCEPTED' && !('reason' in request.resource.data))
+            || (request.resource.data.state=='REJECTED' && request.resource.data.reason is string
+              && request.resource.data.reason.size()>0 && request.resource.data.reason.size()<=160));
+      }
+
       match /payroll/{runId} {
         allow read: if isActiveMember(companyId) && memberDoc(companyId).data.role in ["owner","admin"]
           && memberDoc(companyId).data.get("isDeleted",false) != true

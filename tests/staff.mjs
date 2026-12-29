@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertFails,assertSucceeds} from "@firebase/rules-unit-testing";
-import {doc,collection,setDoc,getDocs,updateDoc,query,orderBy,where,setLogLevel} from "firebase/firestore";
+import {serverTimestamp,getDoc,doc,collection,setDoc,getDocs,updateDoc,query,orderBy,where,setLogLevel} from "firebase/firestore";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
@@ -39,6 +39,19 @@ try {
   await assertSucceeds(transfer("SHIFT_REALLOC_SHIFT_HANDOVER_SHORTAGE","s1"));
   await assertSucceeds(transfer("SHIFT_REALLOC_SHIFT_SHORTAGE","s2"));
   await assertFails(setDoc(doc(self,base+"payroll_shift_locks/new"),{sourceId:"fake"}));
+  const owner=env.authenticatedContext("owner",{companyId:"shop"}).firestore();
+  const quote=doc(owner,base+"quotations/q1");
+  const offer={author:"owner",state:"SENT",issued:serverTimestamp(),expires:new Date(Date.now()+86400000),payload:"{}",terms:"cash"};
+  await assertSucceeds(getDoc(quote));
+  await assertFails(setDoc(quote,{...offer,expires:new Date(0)}));
+  await assertSucceeds(setDoc(quote,offer));
+  await assertFails(getDoc(doc(self,base+"quotations/q1")));
+  await assertFails(updateDoc(quote,{state:"ACCEPTED",payload:"new",decided:serverTimestamp()}));
+  await assertFails(updateDoc(quote,{state:"REJECTED",decided:serverTimestamp()}));
+  await assertSucceeds(updateDoc(quote,{state:"ACCEPTED",decided:serverTimestamp()}));
+  await assertFails(updateDoc(quote,{state:"REJECTED",reason:"changed",decided:serverTimestamp()}));
+  await assertSucceeds(getDocs(query(collection(owner,base+"quotations"),where("author","==","owner"))));
+  await assertFails(getDocs(collection(owner,base+"quotations")));
   const profile=doc(self,base+"members/cashier");
   await assertFails(updateDoc(profile,{devices:{one:{}}}));
   await assertSucceeds(updateDoc(profile,{devices:{two:{}}}));
