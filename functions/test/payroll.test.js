@@ -5,7 +5,7 @@ const {randomUUID}=require("node:crypto");
 test("payroll authorization, concurrent posting and independent settlement",async t=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
   process.env.GCLOUD_PROJECT="demo-payroll";
-  const {postPayroll}=require("../index");
+  const {postPayroll,reverseJournalEntry}=require("../index");
   t.after(()=>admin.app().delete());
   const companyId=randomUUID();
   const c=admin.firestore().collection("companies").doc(companyId);
@@ -55,6 +55,20 @@ test("payroll authorization, concurrent posting and independent settlement",asyn
   }
   assert.deepEqual(docs.map(d=>[d.lines[0].accountId,d.lines[1].accountId,d.totalDebit]),
     [["salary","emp",1050],["emp","cash",800]]);
+  const reverse=(entryId,checkOnly=false)=>reverseJournalEntry.run({auth:{uid:"boss",token:{companyId}},
+    data:{companyId,entryId,checkOnly,...(checkOnly?{}:{reversalEntry:{id:"rev92",entryDate:2000,totalDebit:1}})}});
+  assert.deepEqual(await reverse("advance",true),{available:false});
+  await assert.rejects(reverse("advance"),/Payroll settlement/);
+  await put("journal_entries/offline",{referenceId:"another",referenceType:"REVERSAL",status:"POSTED"});
+  await assert.rejects(reverse("another",true),/Unavailable entry/);
+  await assert.rejects(reverse("another"),/already reversed/);
+  await put("journal_entries/offline",{isDeleted:true});
+  assert.deepEqual(await reverse("another",true),{available:true});
+  await reverse("another");
+  const rev=(await c.collection("journal_entries").doc("rev92").get()).data();
+  assert.equal(rev.totalDebit,250);
+  assert.deepEqual(rev.lines.map(l=>[l.accountId,l.debit,l.credit]),[["other",0,250],["cash",250,0]]);
+  await assert.rejects(reverse("another",true),/Unavailable entry/);
   await call({month:"2024-02",advance:5000,shortage:0,net:100000,allocations:[{id:"advance",amount:5000}]});
   assert.equal((await c.collection("payroll_sources").doc("advance").get()).get("used"),25000);
   await assert.rejects(call({month:"2024-03",advance:1,shortage:0,net:104999,allocations:[{id:"advance",amount:1}]}),/PAYROLL_SOURCE/);

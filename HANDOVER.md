@@ -90,3 +90,6 @@
 
 ### 91 — 2026-12-29 — Validate employee deductions against posted journal sources
 كانت السلفة والعجز مبالغ يدوية دون ربط. يتحقق payrollSources مع payroll من نوع القيد والحساب والتاريخ والعكس والتوازن ويحتفظ بالمستخدم من كل قيد في payroll_sources داخل معاملة الاستحقاق. تُستبعد القيود السابقة على آخر تسوية يدوية لنفس النوع والموظف احترازاً. يمنع journalReversal والقواعد العكس المباشر لمصادر مستخدمة. لا تغيير لقيدي المصروف والدفع ولا إعادة كتابة للمسيرات القديمة. نجح payroll.test.js للتجزئة والتكرار والحساب المخالف والعكس واختبارا staff وperiods على المحاكي. لم يختبر الإنتاج. يلزم نشر postPayroll وreverseJournalEntry والقواعد مع أندرويد Select posted advances and shortages for payroll. يلزم تحديث العميل لإدخال خصومات مرتبطة.
+
+### 92 — 2026-12-29 — Verify payroll claims and derive reversal lines from originals
+كان journalReversal ينسخ رأس العكس دون سطور من العميل. أصبح يعكس سطور الأصل المتوازن بمعرفات مستقلة ويتحقق من العكس السابق حتى إن وصل بالمزامنة، ويوفر checkOnly للتحقق من التسوية دون كتابة. لا تصحيح تلقائياً للسجلات القديمة. نجح اختبارا payroll.test.js وperiods.test.js على المحاكي بما فيه العكس المنفصل والتسوية الجزئية وتجاهل المبلغ المرسل. لم يُختبر الإنتاج. انشر reverseJournalEntry قبل تطبيق Check payroll sources before local reversal and shortage transfer. الفحص المسبق لا يحجز المصدر بين الجهاز والخادم.
