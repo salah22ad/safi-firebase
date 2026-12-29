@@ -84,3 +84,6 @@
 
 ### 85 — 2026-12-29 — Post monthly payroll and settlement atomically
 لم تكن هناك دورة رواتب. أضيفت postPayroll في functions/src/payroll.js وindex.js للمالك والمدير النشطين. يسجل استحقاقاً واحداً لكل موظف وشهر من 5201 إلى حساب الموظف، وصرفاً مستقلاً إلى صندوق أساسي، مع إشعار المزامنة ومنع العكس المباشر في journalReversal.js والكتابة المباشرة في firestore.rules. تفترض التسويات أن السلف والعجز سبق قيدها ولا تتحقق من مستنداتها. لا ترحيل تاريخي. نجحت اختبارات المحاكي الثمانية بما فيها التزامن والإقفال واختبارا staff وperiods للقواعد. لم ينشر في الإنتاج. انشر القواعد وpostPayroll وreverseJournalEntry مع أندرويد Review payroll accruals and pay employees from base currency boxes.
+
+### 87 — 2026-12-29 — Require a shared manager decision for device removal
+استبدل passwordLogin الاستبدال الذاتي بطلب بعد تحقق كلمة المرور. تنشئ deviceRequests إشعاراً داخلياً للمالك والمدير والمخول بإدارة المستخدمين عدا صاحب الطلب، وتحذف جميع النسخ في معاملة القرار الأول وتوثق النتيجة. قيدت القواعد تحرير جهاز الموظف عند الخروج بجهاز الرمز. لا أثر محاسبي. نجح login.test.js بالتزامن وstaff.mjs للعزل. لم يختبر الإنتاج. انشر resolveEmployeeLogin وdecideDeviceRequest والقواعد مع أندرويد Request employee device removal through the company inbox. يلزم دخول جديد للرموز القديمة لتحمل معرّف الجهاز.

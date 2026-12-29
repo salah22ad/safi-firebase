@@ -91,7 +91,11 @@ service cloud.firestore {
               && request.resource.data.role == 'owner'
               && request.resource.data.isActive == true);
         allow update: if isOwnerOrAdmin(companyId)
-          || (isSelf(memberId) && request.resource.data.diff(resource.data)
+          || (isSelf(memberId) && request.auth.token.get('companyId','') == companyId
+              && request.resource.data.devices.diff(resource.data.devices).affectedKeys()
+                .hasOnly([request.auth.token.get('deviceId','')])
+              && request.resource.data.devices.diff(resource.data.devices).addedKeys().size() == 0
+              && request.resource.data.diff(resource.data)
               .affectedKeys().hasOnly(['devices', 'lastLoginAt', 'updatedAt', 'serverUpdatedAt']));
         allow delete: if isOwnerOrAdmin(companyId);
       }

@@ -40,16 +40,17 @@ module.exports = async function passwordLogin(data) {
     const activeDevices = Object.entries(devices).map(([id,d]) => ({
       deviceId:id, deviceName:d?.deviceName || "Device", platform:d?.platform || "android"
     }));
-    const replace = !Object.hasOwn(devices,deviceId) && activeDevices.length === maxDevices &&
-      typeof data.replaceId === "string" && Object.hasOwn(devices,data.replaceId);
-    if (!replace && !Object.hasOwn(devices, deviceId) && activeDevices.length >= maxDevices) {
+    if (!Object.hasOwn(devices,deviceId) && activeDevices.length>=maxDevices &&
+        typeof data.requestRemoval==="string" && Object.hasOwn(devices,data.requestRemoval))
+      return require("./deviceRequests").request(tx,ref,member,data.requestRemoval);
+    if (!Object.hasOwn(devices,deviceId) && activeDevices.length >= maxDevices) {
       return {status:"LIMIT", maxDevices, activeDevices, targetDocPath:ref.path};
     }
     // A signing failure must abort registration. Only return the token after commit.
     const role = member.role || "employee";
     let customToken;
     try {
-      customToken = await admin.auth().createCustomToken(memberId, {companyId, role});
+      customToken = await admin.auth().createCustomToken(memberId, {companyId, role, deviceId});
     } catch (error) {
       const message = String(error.message || "");
       let reason = "TOKEN_SIGNING";
@@ -75,12 +76,14 @@ module.exports = async function passwordLogin(data) {
         {masterVer:admin.firestore.FieldValue.increment(1)},{merge:true});
     }
     tx.create(ref.parent.parent.collection("staff_history").doc(), {
-      action:replace ? "REPLACE" : "LOGIN", memberId, name:text(member.name), actor:memberId,
+      action:"LOGIN", memberId, name:text(member.name), actor:memberId,
+      binding:Object.hasOwn(devices,deviceId) ? devices[deviceId]?.binding || null : require("node:crypto").randomUUID(),
       deviceId, deviceName:text(deviceMap?.deviceName) || "Android", appVersion:text(deviceMap?.appVersion),
-      previousDevice:replace ? data.replaceId : "", createdAt:now
+      createdAt:now
     });
-    if (replace) tx.update(ref,new admin.firestore.FieldPath("devices",data.replaceId),admin.firestore.FieldValue.delete());
+
     tx.set(ref, {devices:{[deviceId]:{
+      binding:Object.hasOwn(devices,deviceId) ? devices[deviceId]?.binding || null : require("node:crypto").randomUUID(),
       deviceId, deviceName:text(deviceMap?.deviceName) || "Android",
       deviceModel:text(deviceMap?.deviceModel), appVersion:text(deviceMap?.appVersion),
       platform:"android", lastSeenAt:now, lastSeenMs:Date.now()

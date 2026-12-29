@@ -12,6 +12,7 @@ try {
     const db=ctx.firestore();
     for(const role of ["admin","cashier","owner"])
       await setDoc(doc(db,base+"members/"+role),{role,isActive:true});
+    await updateDoc(doc(db,base+"members/cashier"),{devices:{one:{},two:{}}});
     await setDoc(doc(db,base+"staff_history/event"),{action:"LOGIN"});
   });
   for(const [role,companyId,allowed] of [["admin","shop",true],["owner","shop",true],
@@ -24,5 +25,9 @@ try {
     await assertFails(setDoc(doc(db,base+"staff_history/new"),{action:"LOGIN"}));
     await assertFails(updateDoc(doc(db,base+"staff_history/event"),{action:"UPDATE"}));
   }
+  const self=env.authenticatedContext("cashier",{companyId:"shop",deviceId:"one"}).firestore();
+  const profile=doc(self,base+"members/cashier");
+  await assertFails(updateDoc(profile,{devices:{one:{}}}));
+  await assertSucceeds(updateDoc(profile,{devices:{two:{}}}));
   console.log("PASS staff audit access and isolation");
 } finally { await env.cleanup(); }

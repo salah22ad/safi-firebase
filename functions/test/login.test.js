@@ -88,7 +88,21 @@ test("employee registration, email and phone login, limits and disabled account"
   assert.equal((await login({deviceId:"two"})).status,"LIMIT");
   assert.equal((await login({deviceId:"two",replaceId:"missing"})).status,"LIMIT");
   assert.equal((await login({deviceId:"two",replaceId:"one",password:"wrong"})).status,"INVALID");
-  assert.equal((await login({deviceId:"two",replaceId:"one"})).status,"OK");
+  assert.equal((await login({deviceId:"two",replaceId:"one"})).status,"LIMIT");
+  await members.doc("manager").set({isActive:true,permissions:{canManageUsers:true}});
+  const request={deviceId:"two",requestRemoval:"one"};
+  assert.equal((await login({...request,password:"wrong"})).status,"INVALID");
+  for(let i=0;i<2;i++) assert.equal((await login(request)).status,"REQUESTED");
+  assert.deepEqual(Object.keys((await members.doc(memberId).get()).data().devices),["one"]);
+  const inbox=uid=>members.parent.collection("notifications").doc(uid).collection("items");
+  const list=await inbox("owner").get();
+  assert.equal(list.size,1);
+  const id=list.docs[0].id;
+  const decide=uid=>require("../index").decideDeviceRequest.run({auth:{uid},data:{companyId,id,approve:true}});
+  await assert.rejects(decide(memberId),{code:"permission-denied"});
+  assert.deepEqual((await Promise.all([decide("owner"),decide("manager")])).map(x=>x.status).sort(),["CLOSED","REMOVED"]);
+  for(const uid of ["owner","manager"]) assert.equal((await inbox(uid).get()).size,0);
+  assert.equal((await login({deviceId:"two"})).status,"OK");
   assert.deepEqual(Object.keys((await members.doc(memberId).get()).data().devices),["two"]);
   assert.equal((await login({deviceId:"three",replaceId:"one"})).status,"LIMIT");
   await saveEmployee.run({auth:{uid:"owner"},data:{
@@ -97,8 +111,8 @@ test("employee registration, email and phone login, limits and disabled account"
   }});
   const events = (await members.parent.collection("staff_history").where("memberId","==",memberId).get())
     .docs.map(d=>d.data());
-  assert.deepEqual(events.map(e=>e.action).sort(),["CREATE","LOGIN","LOGIN","REPLACE","UPDATE"]);
-  assert.equal(events.find(e=>e.action==="REPLACE").previousDevice,"one");
+  assert.deepEqual(events.map(e=>e.action).sort(),["CREATE","DEVICE_REMOVED","LOGIN","LOGIN","LOGIN","UPDATE"]);
+  assert.equal(events.find(e=>e.action==="DEVICE_REMOVED").previousDevice,"one");
   const edit = events.find(e=>e.action==="UPDATE");
   assert.equal(edit.actor,"owner");
   assert.deepEqual(edit.changes.find(c=>c.key==="isActive"),{key:"isActive",before:true,after:false});
