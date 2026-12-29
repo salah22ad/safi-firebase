@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إصدار عرض سعر | صافي برو</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff6f3;color:#123c32;font:17px/1.8 system-ui}main{max-width:540px;margin:auto;padding:5vw 20px}small{color:#087354;font-weight:700}h1{margin:0 0 1rem}section{border:1px solid #c8ded6;background:white;border-radius:24px;padding:22px;box-shadow:0 12px 34px #123c3210}progress{width:100%;accent-color:#007456}article{margin:16px 0;padding:18px;background:#e6f5ef;border-radius:18px;display:grid;gap:12px}b,button{border-radius:14px;background:#00694e;color:white;text-align:center;padding:10px}button{font:inherit;border:none;flex:1;cursor:pointer}nav{display:flex;gap:10px}button:first-child{background:#def0e9;color:#125641}button:disabled{opacity:.45}h2{font-size:21px;margin:.4rem 0}p{margin:6px 0 16px}footer{margin:18px;font-size:14px;text-align:center}@media(prefers-reduced-motion:no-preference){article{animation:enter .4s ease-out}b{animation:focus 1s .4s twice}@keyframes enter{from{opacity:0;transform:translateY(10px)}}@keyframes focus{50%{box-shadow:0 0 0 6px #09b48535}}}
+</style><main><small>صافي برو　/　دليل المبيعات</small><h1>إصدار عرض سعر</h1>
+<section><progress max="4" value="1" aria-label="التقدم"></progress><div aria-live="polite"></div>
+<nav><button disabled>السابق</button><button>التالي</button></nav></section><footer>محاكاة تعليمية ببيانات افتراضية. لا ترسل عرضًا ولا تسجّل عملية.</footer></main>
+<script>
+const steps=[
+['افتح القائمة الجانبية','اختر عرض السعر. يظهر الخيار لمن لديه صلاحية البيع وجلسة نشطة.','☰　الرئيسية','عرض سعر'],
+['حدّد العميل والأصناف','راجع الكمية والسعر والخصم قبل الإصدار. احتفظ بتبويب العرض لمتابعة قرار العميل.','مياه معدنية　× ٣　 •　٣٠٠ ر.ي','إضافة صنف'],
+['اختر طريقة التسليم','أدخل مدة الصلاحية وشروط الدفع. استخدم زر الطباعة للنسخة الحرارية أو زر عرض السعر لمشاركة PDF.','٧ أيام　 •　الدفع عند التسليم','إصدار عرض ومشاركة PDF'],
+['راجع قرار العميل','بعد قبول عرض سارٍ، افتح مسودته الأصلية وراجع المبلغ المدفوع قبل تأكيد الترحيل. إصدار العرض وحده لا يرحّل فاتورة.','عرض مقبول　 •　٣٠٠ ر.ي','تحويل إلى فاتورة ومراجعة الترحيل']];
+let n=0;const [prev,next]=document.querySelectorAll('button');
+function render(){const [title,description,row,action]=steps[n];document.querySelector('progress').value=n+1;
+document.querySelector('div').innerHTML='<small>خطوة '+(n+1)+' من 4</small><h2>'+title+'</h2><p>'+description+'</p><article>'+row+'<b>'+action+'</b></article>';
+prev.disabled=n===0;next.textContent=n===3?'إعادة الشرح':'التالي'}
+prev.onclick=()=>{if(n>0)n--;render()};next.onclick=()=>{n=(n+1)%4;render()};render();
+</script></html>
