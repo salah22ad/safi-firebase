@@ -87,3 +87,6 @@
 
 ### 87 — 2026-12-29 — Require a shared manager decision for device removal
 استبدل passwordLogin الاستبدال الذاتي بطلب بعد تحقق كلمة المرور. تنشئ deviceRequests إشعاراً داخلياً للمالك والمدير والمخول بإدارة المستخدمين عدا صاحب الطلب، وتحذف جميع النسخ في معاملة القرار الأول وتوثق النتيجة. قيدت القواعد تحرير جهاز الموظف عند الخروج بجهاز الرمز. لا أثر محاسبي. نجح login.test.js بالتزامن وstaff.mjs للعزل. لم يختبر الإنتاج. انشر resolveEmployeeLogin وdecideDeviceRequest والقواعد مع أندرويد Request employee device removal through the company inbox. يلزم دخول جديد للرموز القديمة لتحمل معرّف الجهاز.
+
+### 91 — 2026-12-29 — Validate employee deductions against posted journal sources
+كانت السلفة والعجز مبالغ يدوية دون ربط. يتحقق payrollSources مع payroll من نوع القيد والحساب والتاريخ والعكس والتوازن ويحتفظ بالمستخدم من كل قيد في payroll_sources داخل معاملة الاستحقاق. تُستبعد القيود السابقة على آخر تسوية يدوية لنفس النوع والموظف احترازاً. يمنع journalReversal والقواعد العكس المباشر لمصادر مستخدمة. لا تغيير لقيدي المصروف والدفع ولا إعادة كتابة للمسيرات القديمة. نجح payroll.test.js للتجزئة والتكرار والحساب المخالف والعكس واختبارا staff وperiods على المحاكي. لم يختبر الإنتاج. يلزم نشر postPayroll وreverseJournalEntry والقواعد مع أندرويد Select posted advances and shortages for payroll. يلزم تحديث العميل لإدخال خصومات مرتبطة.

@@ -16,7 +16,13 @@ test("payroll authorization, concurrent posting and independent settlement",asyn
   for(const [id,code] of [["emp","2103001"],["cash","110101"],["salary","5201"]])
     await put("accounts/"+id,{code,isActive:true,isLeaf:true});
   await put("boxes/b",{currencyId:"r",accountId:"cash"});
-  const data={companyId,employeeId:"e",month:"2024-01",salary:100000,allowance:5000,commission:500,
+  const source=(type,value,accountId="emp")=>({status:"POSTED",referenceType:type,referenceId:"ref"+type,
+    entryDate:1000,totalDebit:value,totalCredit:value,lines:[{accountId,debit:value},{accountId:"cash",credit:value}]});
+  await put("journal_entries/advance",source("PAYMENT",250));
+  await put("journal_entries/short",source("SHIFT_SHORTAGE",50));
+  await put("journal_entries/another",source("PAYMENT",250,"other"));
+  const allocations=[{id:"advance",amount:20000},{id:"short",amount:5000}];
+  const data={allocations,companyId,employeeId:"e",month:"2024-01",salary:100000,allowance:5000,commission:500,
     bonus:1000,deduction:1500,advance:20000,shortage:5000,net:80000,action:"accrue"};
   const call=(args={},uid="boss")=>postPayroll.run({auth:{uid},data:{...data,...args}});
   await assert.rejects(call({},"staff"),{code:"permission-denied"});
@@ -30,11 +36,18 @@ test("payroll authorization, concurrent posting and independent settlement",asyn
     assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
     assert.equal(results.find(r=>r.status==="rejected").reason.code,"already-exists");
   };
+  await assert.rejects(call({allocations:[]}),/PAYROLL_SOURCE/);
+  await assert.rejects(call({allocations:[{id:"another",amount:20000},allocations[1]]}),/PAYROLL_SOURCE/);
+  await assert.rejects(call({allocations:[allocations[0],allocations[0]]}),/PAYROLL_SOURCE/);
+  await put("journal_entries/rev",{referenceId:"advance",referenceType:"REVERSAL"});
+  await assert.rejects(call(),/PAYROLL_SOURCE/);
+  await put("journal_entries/rev",{isDeleted:true});
   await race({});
+  await assert.rejects(call({month:"2024-02"}),/PAYROLL_SOURCE/);
   await assert.rejects(call({action:"pay",boxId:"b"}),/Base currency/);
   await put("currencies/r",{isBaseCurrency:true});
   await race({action:"pay",boxId:"b"});
-  const docs=(await c.collection("journal_entries").get()).docs.map(d=>d.data());
+  const docs=(await c.collection("journal_entries").get()).docs.filter(d=>d.id.startsWith("payroll_")).map(d=>d.data());
   assert.equal(docs.length,2);
   for(const d of docs){
     assert.equal(d.lines[0].debit,d.lines[1].credit);
@@ -42,5 +55,8 @@ test("payroll authorization, concurrent posting and independent settlement",asyn
   }
   assert.deepEqual(docs.map(d=>[d.lines[0].accountId,d.lines[1].accountId,d.totalDebit]),
     [["salary","emp",1050],["emp","cash",800]]);
+  await call({month:"2024-02",advance:5000,shortage:0,net:100000,allocations:[{id:"advance",amount:5000}]});
+  assert.equal((await c.collection("payroll_sources").doc("advance").get()).get("used"),25000);
+  await assert.rejects(call({month:"2024-03",advance:1,shortage:0,net:104999,allocations:[{id:"advance",amount:1}]}),/PAYROLL_SOURCE/);
   assert.equal((await c.collection("payroll").doc("2024-01_e").get()).data().state,"PAID");
 });

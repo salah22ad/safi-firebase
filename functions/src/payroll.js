@@ -75,6 +75,7 @@ exports.postPayroll=onCall(async ({auth,data})=>{
       other={accountId:accounts[0].id,accountCode:"5201"};
       record={...amounts,month,employeeId,accountId:employee.accountId,name:employee.fullName||employeeId,
         expense,net,state:net?"ACCRUED":"SETTLED",accruedBy:auth.uid,accruedAt:now,accrualId:entry.id};
+      record.allocations=await require("./payrollSources").allocate(tx,company,record,data.allocations,date);
     }
     const amount=(pay?record.net:record.expense)/100;
     const description=(pay?"صرف راتب ":"استحقاق راتب ")+month;

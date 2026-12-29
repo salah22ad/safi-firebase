@@ -225,7 +225,11 @@ service cloud.firestore {
       }
       match /journal_entries/{entryId} {
         allow read: if isActiveMember(companyId);
-        allow create: if !entryId.matches("payroll_.*") && isActiveMember(companyId) && unlocked(request.resource.data,'entryDate');
+        allow create: if !entryId.matches("payroll_.*") && isActiveMember(companyId) && unlocked(request.resource.data,'entryDate')
+          && !(request.resource.data.get('referenceType','') in ['PAYROLL_ACCRUAL','PAYROLL_PAYMENT'])
+          && (request.resource.data.get('referenceType','') != 'REVERSAL'
+            || (!request.resource.data.referenceId.matches('payroll_.*')
+              && !exists(/databases/$(database)/documents/companies/$(companyId)/payroll_sources/$(request.resource.data.referenceId))));
         allow update, delete: if false;
       }
 

@@ -13,6 +13,7 @@ try {
     for(const role of ["admin","cashier","owner"])
       await setDoc(doc(db,base+"members/"+role),{role,isActive:true});
     await updateDoc(doc(db,base+"members/cashier"),{devices:{one:{},two:{}}});
+    await setDoc(doc(db,base+"payroll_sources/used"),{used:100});
     await setDoc(doc(db,base+"staff_history/event"),{action:"LOGIN"});
   });
   for(const [role,companyId,allowed] of [["admin","shop",true],["owner","shop",true],
@@ -26,6 +27,9 @@ try {
     await assertFails(updateDoc(doc(db,base+"staff_history/event"),{action:"UPDATE"}));
   }
   const self=env.authenticatedContext("cashier",{companyId:"shop",deviceId:"one"}).firestore();
+  await assertFails(setDoc(doc(self,base+"payroll_sources/used"),{used:0}));
+  await assertFails(setDoc(doc(self,base+"journal_entries/rev"),{entryDate:1000,referenceType:"REVERSAL",referenceId:"used"}));
+  await assertSucceeds(setDoc(doc(self,base+"journal_entries/rev"),{entryDate:1000,referenceType:"REVERSAL",referenceId:"unused"}));
   const profile=doc(self,base+"members/cashier");
   await assertFails(updateDoc(profile,{devices:{one:{}}}));
   await assertSucceeds(updateDoc(profile,{devices:{two:{}}}));
