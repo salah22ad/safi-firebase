@@ -15,3 +15,4 @@ Object.assign(exports, require("./src/companyNotifications"));
 Object.assign(exports, require("./src/periods"));
 Object.assign(exports, require("./src/payroll"));
 exports.decideDeviceRequest = require("./src/deviceRequests").decide;
+Object.assign(exports, require("./src/costCenters"));

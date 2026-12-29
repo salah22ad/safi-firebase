@@ -99,3 +99,6 @@
 
 ### 98 — 2026-12-29 — Isolate quotation snapshots and enforce one customer decision
 أضيفت quotations في firestore.rules مع tests/staff.mjs لحفظ نسخة لكل مسودة بيع مرتبطة بالمنشأة ومنشئها. لا ترحيل مالي. يرفض الخادم تبديل العرض أو القرار والقبول بعد انتهاء الصلاحية. نجح اختبار القواعد على المحاكي. لم يُنشر. انشر القواعد قبل أندرويد Issue and review sales quotations before posting.
+
+### 103 — 2026-12-29 — Version and audit company cost allocations
+أضيفت دالة costCenters في index وsrc/costCenters لتوزيع قيد أو فاتورة وتكلفتها حسب نسب مجموعها 100٪، مع رقم نسخة وسجل قبل وبعد ومنع التعديل على الفترة المقفلة. تحفظ تحت الشركة دون تعديل الأستاذ أو أرصدة المزامنة. نجح costCenters.test على المحاكي للعزل والتعارض والنسب والإقفال والتاريخ. لم يُختبر الإنتاج. انشر functions:costCenters قبل أندرويد Reconcile cost centers with ledger profit.

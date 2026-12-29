@@ -1,0 +1,34 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const admin=require("firebase-admin");
+const {randomUUID}=require("node:crypto");
+test("cost allocation isolation, grouped costs, competing edits, audit and period lock",async t=>{
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
+  process.env.GCLOUD_PROJECT="demo-centers";
+  const {costCenters}=require("../index");
+  t.after(()=>admin.app().delete());
+  const companyId=randomUUID(), c=admin.firestore().collection("companies").doc(companyId);
+  await c.collection("members").doc("owner").set({role:"owner",isActive:true});
+  await c.collection("members").doc("staff").set({role:"cashier",isActive:true});
+  const original={status:"POSTED",referenceType:"SALES",referenceId:"i",entryDate:200};
+  await c.collection("journal_entries").doc("sale").set(original);
+  await c.collection("journal_entries").doc("cost").set({...original,referenceType:"COGS",entryDate:150});
+  const parts=[{name:"Retail",weight:6500},{name:"Branch",weight:3500}];
+  const call=(extra={},uid="owner")=>costCenters.run({auth:{uid,token:{companyId}},
+    data:{companyId,action:"assign",entryId:"sale",key:"inv_i",version:0,parts,...extra}});
+  await assert.rejects(call({companyId:"wrong"}),{code:"permission-denied"});
+  await assert.rejects(call({action:"read",keys:["inv_i"]},"staff"),{code:"permission-denied"});
+  await assert.rejects(call({parts:[parts[0]]}),{code:"invalid-argument"});
+  await assert.rejects(call({parts:[parts[0],{name:" retail ",weight:3500}]}),{code:"invalid-argument"});
+  const race=await Promise.allSettled([call(),call({entryId:"cost"})]);
+  assert.equal(race.filter(r=>r.status==="fulfilled").length,1);
+  assert.equal(race.find(r=>r.status==="rejected").reason.code,"aborted");
+  const result=await call({action:"read",keys:["inv_i","je_missing"]});
+  assert.deepEqual(result.rows,[{key:"inv_i",parts,version:1}]);
+  await c.collection("periods").doc("current").set({until:175});
+  await assert.rejects(call({version:1,parts:[]}),{code:"failed-precondition"});
+  await c.collection("periods").doc("current").set({until:0});
+  await call({version:1,parts:[]});
+  assert.deepEqual((await c.collection("cost_allocations").doc("inv_i").collection("history").doc("2").get()).get("before"),parts);
+  assert.deepEqual((await c.collection("journal_entries").doc("sale").get()).data(),original);
+});
