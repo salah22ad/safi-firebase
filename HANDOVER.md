@@ -129,3 +129,6 @@
 
 ### 122 — 2026-12-30 — Check outstanding depreciation before locking a month
 كان الإقفال يمنع لاحقًا إهلاك أصل مستحق. يفحص functions/src/periods.js الأصول عند الطلب والاعتماد داخل المعاملة ويعيد الأصل والشهر، ويقصر اعتماد الفتح على المالك ويستبعد العضو المحذوف. لا تعديل للأرصدة أو ترحيل بيانات. نجح اختبار periods.test.js وfixedAssets.test.js بمحاكي Firestore بما فيه تسجيل أصل بين الطلب والقرار. لم ينشر أو يختبر إنتاجيًا. انشر functions:managePeriod مع أندرويد Review period history and outstanding depreciation.
+
+### 128 — 2026-12-30 — Host bilingual product and partner import templates
+كانت القوالب محلية بالعربية. أضيفت أربعة ملفات XLSX فارغة في public/templates للأصناف والأطراف بالعربية والإنجليزية لخطوة الجولة والإعدادات في أندرويد «Connect bilingual imports and guarded openings for existing partners». لا قيود أو بيانات أو تغييرات مزامنة. نجح فحص أرشيف الملفات. يلزم نشر Hosting وحده وفحص الروابط بعد النشر. يتخطى الكوميت الدفع التلقائي الشامل لتجنب نشر الدوال.
