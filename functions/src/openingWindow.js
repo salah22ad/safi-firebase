@@ -5,7 +5,7 @@ const start=Date.parse("2027-01-01T00:00:00+03:00");
 const end=Date.parse("2027-02-01T00:00:00+03:00");
 
 function eligible(created,now){
-  return Number.isFinite(created) && created>0 && created<start && now>=start && now<end;
+  return Number.isFinite(created) && created>0 && created<start && now>=created && now<end;
 }
 
 const partnerOpeningWindow=onCall(async ({auth,data})=>{

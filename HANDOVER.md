@@ -135,3 +135,6 @@
 
 ### 129 — 2026-12-30 — Check the temporary partner opening window against server time
 بعد نشر قوالب 1008dd3 عبر Hosting وحده وفحص تطابق الروابط الأربعة، أضيفت partnerOpeningWindow في index.js وsrc/openingWindow.js للتحقق من العضوية ووقت إنشاء مستند المنشأة الأصلي قبل يناير ووقت الخادم خلال يناير 2027 بتوقيت عدن. لا تعديل بيانات أو أرصدة. نجحت حدود الوقت ورفض الزائر واختلاف المنشأة في test/openingWindow.test.js. يلزم نشر الدالة وحدها لأندرويد «Connect bilingual imports and guarded openings for existing partners». لم تختبر جلسة حقيقية.
+
+### 129.1 — 2026-12-30 — Allow qualifying companies to start immediately
+وفق توضيح المالك عُدلت openingWindow.js بعد 4aebc8c لإتاحة الإجراء فورًا للمنشآت الموجودة قبل 1 يناير 2027 وانتهائه أول فبراير بتوقيت عدن. نجحت اختبارات الدالة بما فيها ديسمبر. لا أثر مباشر على الأرصدة أو المزامنة. يلزم إعادة نشر partnerOpeningWindow والتحقق بجلسة حقيقية مع أندرويد المرحلة 129.
