@@ -144,3 +144,6 @@
 
 ### 134 — 2026-12-30 — Suggest guide language from browser preferences
 كانت الأدلة تعرض لغة الرابط فقط. أضيف language.js إلى صفحات help الأربع عشرة والتدريب لاقتراح العربية أو الإنجليزية حسب لغة المتصفح أو إرشاد المستخدم إلى ترجمة المتصفح للغات الأخرى. اللقطات صور ثابتة لا تترجم تلقائيًا. نجح tests/language.py في Chromium بثلاث لغات مع حفظ الموضوع وإغلاق الاقتراح. لم يختبر هاتف حقيقي. لا تغيير حسابات أو بيانات أو مزامنة ولا يلزم ترحيل. يلزم نشر Hosting وحده. تطبيق المرحلة المقابلة بعنوان Localize amount words and track purchase expiry separately.
+
+### 143 — 2026-12-31 — Verify stock review evidence and invalidate stale decisions
+كانت إحالة فرق المخزون تفشل عند وجود قيد للفاتورة. يفصل ledgerReviews.js طلبات المخزون عن القيد الناقص ويعيد جمع الحركات وأثر 1104 عند الطلب والقرار ويحفظ بصمة نسخ المصادر. لا تعديل محاسبي ولا تغيير للمزامنة. نجح ledgerReviews.test.js في المحاكي بما فيه تغيير التكلفة وتزامن قرارين. لم يُختبر الإنتاج. يلزم نشر functions:ledgerReview قبل تطبيق المرحلة 143 بعنوان Route stock discrepancies separately from missing journals. المرحلة السابقة 1e813bf.
