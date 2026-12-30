@@ -132,3 +132,6 @@
 
 ### 128 — 2026-12-30 — Host bilingual product and partner import templates
 كانت القوالب محلية بالعربية. أضيفت أربعة ملفات XLSX فارغة في public/templates للأصناف والأطراف بالعربية والإنجليزية لخطوة الجولة والإعدادات في أندرويد «Connect bilingual imports and guarded openings for existing partners». لا قيود أو بيانات أو تغييرات مزامنة. نجح فحص أرشيف الملفات. يلزم نشر Hosting وحده وفحص الروابط بعد النشر. يتخطى الكوميت الدفع التلقائي الشامل لتجنب نشر الدوال.
+
+### 129 — 2026-12-30 — Check the temporary partner opening window against server time
+بعد نشر قوالب 1008dd3 عبر Hosting وحده وفحص تطابق الروابط الأربعة، أضيفت partnerOpeningWindow في index.js وsrc/openingWindow.js للتحقق من العضوية ووقت إنشاء مستند المنشأة الأصلي قبل يناير ووقت الخادم خلال يناير 2027 بتوقيت عدن. لا تعديل بيانات أو أرصدة. نجحت حدود الوقت ورفض الزائر واختلاف المنشأة في test/openingWindow.test.js. يلزم نشر الدالة وحدها لأندرويد «Connect bilingual imports and guarded openings for existing partners». لم تختبر جلسة حقيقية.
