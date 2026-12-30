@@ -150,3 +150,6 @@
 
 ### 144 — 2026-12-31 — Serve a bilingual read-only owner dashboard
 كانت صفحات Hosting للتعليم فقط. أضيف public/owner وownerOverview في functions/index.js وsrc لعرض ملخص الأستاذ والفروع والمستخدمين والورديات والطلبات بالعملة الأساسية من لقطة قراءة محدودة. يتحقق الخادم من المنشأة النشطة والملكية والعضوية ومُنِع تغيير ownerUid بتحديثات العميل في firestore.rules. لا ترحيل أو تعديل للإجماليات أو المزامنة. نجحت 15 حالة دوال بالمحاكي وأربع مجموعات قواعد وowner_web.py في Chromium بمصادقة محاكاة. لم يختبر دخول إنتاجي. يلزم نشر القواعد ثم functions:ownerOverview وhosting والتحقق من تفعيل موفري الدخول وحساب الويب. يرتبط بتطبيق Open the owner dashboard from company settings. المرحلة السابقة dcb262d.
+
+### 144ب — 2026-12-31 — Retire the standalone owner portal before deployment
+بناءً على استبعاد لوحة المالك أزيلت public/owner ودالة ownerOverview وتصديرها واختباراتها قبل نشرها. بقيت حماية ownerUid واختبارها. واجهة HTML المستقبلية للموظفين تتطلب صلاحيات مستقلة. لا أثر محاسبي أو تعديل للبيانات أو المزامنة. فُحص غياب التصدير ولم تُنشر اللوحة من هذه الجلسة. يقابله Remove the standalone owner settings link. المرحلة السابقة e7abd76.
