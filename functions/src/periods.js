@@ -19,10 +19,23 @@ exports.managePeriod = onCall(async ({auth,data}) => {
   return db.runTransaction(async tx => {
     const actor = (await tx.get(members.doc(auth.uid))).data();
     const manager = managers.includes(actor?.role);
-    if (actor?.isActive !== true || (!manager && actor.role !== "accountant"))
+    if (actor?.isActive !== true || actor.isDeleted || (!manager && actor.role !== "accountant"))
       throw new HttpsError("permission-denied","Active supervisor required");
     const {until=0,pending=null,first=null} = (await tx.get(state)).data() || {};
     const now = Date.now();
+    // Re-read in the approval transaction: assets can be added after the request.
+    const requireDepreciation=async through=>{
+      const assets=await tx.get(company.collection("fixed_assets").where("start","<=",through)
+        .select("start","life","posted","name"));
+      for(const asset of assets.docs){
+        const {start,life,posted,name}=asset.data();
+        const [year,month]=start.split("-").map(Number);
+        const due=new Date(Date.UTC(year,month-1+posted,1)).toISOString().slice(0,7);
+        if(posted<life && due<=through)
+          throw new HttpsError("failed-precondition","Depreciation pending",
+            {reason:"DEPRECIATION",asset:asset.id,name,month:due});
+      }
+    };
     if (action === "close" || action === "reopen") {
       if (pending && pending.expires > now) throw new HttpsError("already-exists","Pending review");
       if (typeof month !== "string" || !/^20\d\d-(0[1-9]|1[0-2])$/.test(month) ||
@@ -33,6 +46,7 @@ exports.managePeriod = onCall(async ({auth,data}) => {
       const start = Date.UTC(y,m-1,1) - adenOffset;
       if (end > now || (action === "close" ? until && start !== until : end !== until))
         throw new HttpsError("failed-precondition","Choose the next completed or last locked month");
+      if(action==="close") await requireDepreciation(month);
       const proposal = {id:randomUUID(),action,month,requester:auth.uid,reason:reason.trim(),
         at:now,expires:now+86400000,until:action === "close" ? end : first === month ? 0 : start};
       if (pending) tx.update(state.collection("history").doc(pending.id),{status:"expired"});
@@ -45,9 +59,12 @@ exports.managePeriod = onCall(async ({auth,data}) => {
       throw new HttpsError("failed-precondition","Refresh pending request");
     if (action === "approve") {
       const requester = (await tx.get(members.doc(pending.requester))).data();
-      if (requester?.isActive !== true || ![...managers,"accountant"].includes(requester.role) ||
+      if (requester?.isActive !== true || requester.isDeleted || ![...managers,"accountant"].includes(requester.role) ||
           (auth.uid === pending.requester && actor.role !== "owner"))
         throw new HttpsError("permission-denied","Independent manager required");
+      if(pending.action==="reopen" && actor.role!=="owner")
+        throw new HttpsError("permission-denied","Owner must approve reopening");
+      if(pending.action==="close") await requireDepreciation(pending.month);
     }
     const next = action === "approve" ? pending.until : until;
     tx.update(state.collection("history").doc(id),{status:action,by:auth.uid,decidedAt:now});

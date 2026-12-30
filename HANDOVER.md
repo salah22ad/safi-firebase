@@ -126,3 +126,6 @@
 
 ### 114 — 2026-12-30 — Allow authorized managers to remove a specific device binding
 كانت الإزالة مرتبطة بطلب مسبق. أضفنا revokeEmployeeDevice في functions/index.js وfunctions/src/deviceRequests.js للتحقق من المسؤول والعضو ونسخة الاقتران وآخر نشاط وإغلاق الطلب وإشعاراته وتوثيق الإزالة ذريًا دون مساس ببقية الأجهزة أو القيود. نجح اختبار functions/test/deviceRevoke.test.js بمحاكي Firestore. لا إبطال لرمز الدخول، يتطلب اكتشاف الإزالة اتصال الجهاز. لم ينشر أو يختبر على هاتف. انشر functions:revokeEmployeeDevice قبل أندرويد Add synchronization and employee device reports. لا ترحيل.
+
+### 122 — 2026-12-30 — Check outstanding depreciation before locking a month
+كان الإقفال يمنع لاحقًا إهلاك أصل مستحق. يفحص functions/src/periods.js الأصول عند الطلب والاعتماد داخل المعاملة ويعيد الأصل والشهر، ويقصر اعتماد الفتح على المالك ويستبعد العضو المحذوف. لا تعديل للأرصدة أو ترحيل بيانات. نجح اختبار periods.test.js وfixedAssets.test.js بمحاكي Firestore بما فيه تسجيل أصل بين الطلب والقرار. لم ينشر أو يختبر إنتاجيًا. انشر functions:managePeriod مع أندرويد Review period history and outstanding depreciation.

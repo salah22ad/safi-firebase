@@ -18,7 +18,16 @@ test("company period decision, expiry, isolation and reversal",async t=>{
   await assert.rejects(run("cashier","close"),{code:"permission-denied"});
   await assert.rejects(run("owner","close",null,"2024-02","other"),{code:"permission-denied"});
   await assert.rejects(run("owner","close",null,"2099-12"),{code:"failed-precondition"});
+  const asset=shop.collection("fixed_assets").doc("computer");
+  await asset.set({name:"Computer",start:"2024-01",life:12,posted:1});
+  const blocked=e=>e.code==="failed-precondition" && e.details.month==="2024-02";
+  await assert.rejects(run("admin","close"),blocked);
+  await asset.update({posted:2});
   const {id}=await run("admin","close");
+  const other=shop.collection("fixed_assets").doc("other");
+  await other.set({name:"Other",start:"2024-02",life:1,posted:0});
+  await assert.rejects(run("owner","approve",id),blocked);
+  await other.update({posted:1});
   await assert.rejects(run("admin","approve",id),{code:"permission-denied"});
   await assert.rejects(run("owner","close"),{code:"already-exists"});
   const result=await run("owner","approve",id);
@@ -28,6 +37,7 @@ test("company period decision, expiry, isolation and reversal",async t=>{
   await assert.rejects(api.reverseJournalEntry.run({auth:{uid:"owner"},data:{companyId,entryId:"old",
     reversalEntry:{id:"reverse",entryDate:Date.now()}}}),{code:"failed-precondition"});
   const p=await run("accountant","reopen");
+  await assert.rejects(run("admin","approve",p.id),{code:"permission-denied"});
   await assert.rejects(run("accountant","approve",p.id),{code:"permission-denied"});
   assert.equal((await run("admin","reject",p.id)).until,result.until);
   const q=await run("owner","reopen");
