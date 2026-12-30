@@ -87,10 +87,10 @@ jobs:
           fi
 
           echo "DEPLOY_ARG=$DEPLOY_ARG" >> $GITHUB_ENV
-          echo "🚀 Executing: firebase deploy --only $DEPLOY_ARG --project hpp-daftree --force" | tee deploy_output.log
+          echo "🚀 Executing: firebase deploy --only $DEPLOY_ARG --project safi-hpp --force" | tee deploy_output.log
 
           # --force ضروري لتجاوز تأكيد سياسات إعادة المحاولة (retry policy) للدوال
-          firebase deploy --only "$DEPLOY_ARG" --project hpp-daftree --token "$TOKEN" --non-interactive --force 2>&1 | tee -a deploy_output.log
+          firebase deploy --only "$DEPLOY_ARG" --project safi-hpp --token "$TOKEN" --non-interactive --force 2>&1 | tee -a deploy_output.log
           EXIT_CODE=${PIPESTATUS[0]:-1}
           # ضمان أن EXIT_CODE رقم صحيح دائماً
           if ! [[ "$EXIT_CODE" =~ ^[0-9]+$ ]]; then
@@ -103,7 +103,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "## 📊 تقرير عملية الرفع إلى Firebase (hpp-daftree)"
+            echo "## 📊 تقرير عملية الرفع إلى Firebase (safi-hpp)"
             echo ""
             EXIT_CODE_VAL="${{ env.DEPLOY_EXIT_CODE }}"
             [ -z "$EXIT_CODE_VAL" ] && EXIT_CODE_VAL="unknown"
