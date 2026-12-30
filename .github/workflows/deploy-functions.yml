@@ -1,0 +1,128 @@
+name: Deploy Firebase (Hosting & Functions)
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'اختر ما تريد رفعه (Hosting أو Functions أو كلاهما)'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - functions
+          - hosting
+          - both
+      specific_functions:
+        description: 'أسماء الدوال مفصولة بفاصلة (اتركها كما هي لرفع الدوال الجديدة والمعدلة، أو اكتب all لرفع الكل)'
+        required: false
+        default: 'all' 
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Firebase CLI & Functions Dependencies
+        run: |
+          npm install -g firebase-tools
+          if [ "${{ github.event.inputs.deploy_target || 'functions' }}" != "hosting" ]; then
+            cd functions && npm install --no-audit --no-fund
+          fi
+
+      - name: Authenticate & Deploy to Firebase
+        id: deploy_step
+        continue-on-error: true
+        env:
+          FB_TOKEN_RAW: ${{ secrets.FIREBASE_TOKEN || secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -o pipefail
+
+          TOKEN=$(printf '%s' "$FB_TOKEN_RAW" | tr -d '[:space:]')
+          if [ -z "$TOKEN" ]; then
+            echo "❌ خطأ: التوكن غير موجود في FIREBASE_TOKEN أو FIREBASE_SERVICE_ACCOUNT." | tee deploy_output.log
+            echo "DEPLOY_EXIT_CODE=1" >> $GITHUB_ENV
+            exit 1
+          fi
+
+          TARGET="${{ github.event.inputs.deploy_target }}"
+          [ -z "$TARGET" ] && TARGET="functions"
+
+          FUNCS="${{ github.event.inputs.specific_functions }}"
+          [ -z "$FUNCS" ] && FUNCS="getDashboardSummary,getPremiumUsers,revokeUserPremium,fixMaxTransactions,updateUserMaxTransactions,unbanGuestDevice,cleanupDuplicateGuests"
+
+          if [ "$TARGET" = "hosting" ]; then
+            DEPLOY_ARG="hosting"
+          elif [ "$TARGET" = "functions" ]; then
+            if [ "$FUNCS" = "all" ]; then
+              DEPLOY_ARG="functions"
+            else
+              DEPLOY_ARG=$(echo "$FUNCS" | sed 's/ //g; s/,/,functions:/g; s/^/functions:/')
+            fi
+          else
+            if [ "$FUNCS" = "all" ]; then
+              DEPLOY_ARG="hosting,functions"
+            else
+              PREFIXED=$(echo "$FUNCS" | sed 's/ //g; s/,/,functions:/g; s/^/functions:/')
+              DEPLOY_ARG="hosting,$PREFIXED"
+            fi
+          fi
+
+          echo "DEPLOY_ARG=$DEPLOY_ARG" >> $GITHUB_ENV
+          echo "🚀 Executing: firebase deploy --only $DEPLOY_ARG --project hpp-daftree" | tee deploy_output.log
+
+          firebase deploy --only "$DEPLOY_ARG" --project hpp-daftree --token "$TOKEN" --non-interactive 2>&1 | tee -a deploy_output.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          echo "DEPLOY_EXIT_CODE=$EXIT_CODE" >> $GITHUB_ENV
+          exit $EXIT_CODE
+
+      - name: Generate Detailed Terminal Summary & Error Report
+        if: always()
+        run: |
+          {
+            echo "## 📊 تقرير عملية الرفع إلى Firebase (hpp-daftree)"
+            echo ""
+            if [ "${{ env.DEPLOY_EXIT_CODE }}" = "0" ]; then
+              echo "✅ **الحالة النهائية:** اكتمل الرفع بنجاح"
+            else
+              echo "❌ **الحالة النهائية:** فشل الرفع (رمز الخروج: \`${{ env.DEPLOY_EXIT_CODE }}\`)"
+            fi
+            echo "- **الهدف المنفذ:** \`${{ env.DEPLOY_ARG }}\`"
+            echo "- **وقت التنفيذ (UTC):** $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo ""
+
+            if [ -f deploy_output.log ]; then
+              ERRORS=$(grep -E -i "(Error:|⚠|Failed|Unhandled|Exception|ERR!|❌)" deploy_output.log || true)
+              if [ -n "$ERRORS" ]; then
+                echo "### 🚨 الأخطاء والتحذيرات المرصودة"
+                echo '```text'
+                echo "$ERRORS"
+                echo '```'
+                echo ""
+              fi
+
+              echo "### 🖥️ سجل التيرمينال الكامل (Terminal Output)"
+              echo '```text'
+              cat deploy_output.log
+              echo '```'
+            fi
+          } >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ env.DEPLOY_EXIT_CODE }}" != "0" ]; then
+            echo "::error::فشلت عملية الرفع إلى Firebase. راجع قسم الأخطاء في صفحة الملخص."
+            exit 1
+          fi
+
+      - name: Clean Up Workspace
+        if: always()
+        run: |
+          rm -rf "${{ github.workspace }}"/* "${{ github.workspace }}"/.[!.]* 2>/dev/null || true
+          echo "🧹 تم تنظيف مساحة العمل بنجاح."
+ 
