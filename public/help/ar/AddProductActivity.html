@@ -133,4 +133,4 @@ const alt=$('#choice');alt.hidden=!alternate[i];
 if(!alt.hidden){alt.textContent=alternate[i][0];alt.onclick=()=>show(alternate[i][1])}
 }
 spot.onclick=next.onclick=()=>show(jump[i] ?? ((i+1)%steps.length));prev.onclick=()=>show(historySteps.pop() ?? Math.max(0,i-1),true);$('#reset').onclick=()=>show(0);document.onkeydown=e=>{if(e.key==='ArrowLeft')next.click();if(e.key==='ArrowRight')prev.click()};show(0)
-</script></html>
+</script><script src="../language.js"></script></html>

@@ -141,3 +141,6 @@
 
 ### 131 — 2026-12-30 — Add English walkthroughs and bilingual practice for thirteen topics
 كانت صفحات اللقطات السبع عربية فقط. أضيفت public/help/en مع تعليمات إنجليزية فوق اللقطات العربية الأصلية، وpractice.html وpractice.js لتمارين اختيار تفاعلية في 13 موضوعًا دون بيانات حقيقية أو تخزين. ربط أندرويد بعنوان Link bilingual help and practice topics. نجحت اختبارات Chromium عبر english_guides.py وpractice.py، دون هاتف فعلي أو محاكاة مصورة للموضوعات الجديدة. يتطلب نشر Hosting وحده دون دوال أو ترحيل.
+
+### 134 — 2026-12-30 — Suggest guide language from browser preferences
+كانت الأدلة تعرض لغة الرابط فقط. أضيف language.js إلى صفحات help الأربع عشرة والتدريب لاقتراح العربية أو الإنجليزية حسب لغة المتصفح أو إرشاد المستخدم إلى ترجمة المتصفح للغات الأخرى. اللقطات صور ثابتة لا تترجم تلقائيًا. نجح tests/language.py في Chromium بثلاث لغات مع حفظ الموضوع وإغلاق الاقتراح. لم يختبر هاتف حقيقي. لا تغيير حسابات أو بيانات أو مزامنة ولا يلزم ترحيل. يلزم نشر Hosting وحده. تطبيق المرحلة المقابلة بعنوان Localize amount words and track purchase expiry separately.
