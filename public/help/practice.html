@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صافي برو • Safi Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf6f3;color:#153a32;font:16px/1.75 system-ui,sans-serif}main{max-width:700px;margin:auto;padding:18px}header,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header strong{margin-inline-end:auto}article{background:white;border-radius:24px;padding:clamp(16px,5vw,32px);margin-block:22px;box-shadow:0 8px 34px #1232}h1{font-size:1.55rem;margin:6px 0}button,select{font:inherit;color:inherit;background:transparent;border:1px solid #81aa9c;padding:10px 15px;border-radius:15px;max-width:100%;cursor:pointer}select{width:100%;background:Canvas;color:CanvasText}progress{width:100%;accent-color:#008567}#actions{display:grid;gap:10px}#actions button{text-align:start}button:is(:hover,:focus-visible),#next{background:#00664f;color:white}button:disabled{opacity:.45}#note{border-inline-start:4px solid #d79228;padding-inline:12px}footer{justify-content:space-between}small{font-weight:600;color:#007357}.dark{color-scheme:dark;background:#0c201c;color:#e2f7ee}.dark article{background:#18362f}.dark small{color:#7ae1bf}#feedback{min-height:2em;font-weight:bold}@media(prefers-reduced-motion:no-preference){article{animation:enter .22s ease-out}@keyframes enter{from{opacity:.1;transform:translateY(8px)}}}
+</style>
+<main><header><strong>Safi Pro</strong><button id="lang"></button><button id="theme"></button></header>
+<article><small id="mode"></small><h1></h1><progress max="3"></progress><p id="note"></p>
+<h2 id="prompt"></h2><div id="actions"></div><p id="feedback" role="status"></p>
+<footer><button id="prev"></button><button id="next"></button></footer></article>
+<label for="topics"></label><select id="topics"></select></main>
+<script src="practice.js"></script></html>
