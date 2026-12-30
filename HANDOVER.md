@@ -147,3 +147,6 @@
 
 ### 143 — 2026-12-31 — Verify stock review evidence and invalidate stale decisions
 كانت إحالة فرق المخزون تفشل عند وجود قيد للفاتورة. يفصل ledgerReviews.js طلبات المخزون عن القيد الناقص ويعيد جمع الحركات وأثر 1104 عند الطلب والقرار ويحفظ بصمة نسخ المصادر. لا تعديل محاسبي ولا تغيير للمزامنة. نجح ledgerReviews.test.js في المحاكي بما فيه تغيير التكلفة وتزامن قرارين. لم يُختبر الإنتاج. يلزم نشر functions:ledgerReview قبل تطبيق المرحلة 143 بعنوان Route stock discrepancies separately from missing journals. المرحلة السابقة 1e813bf.
+
+### 144 — 2026-12-31 — Serve a bilingual read-only owner dashboard
+كانت صفحات Hosting للتعليم فقط. أضيف public/owner وownerOverview في functions/index.js وsrc لعرض ملخص الأستاذ والفروع والمستخدمين والورديات والطلبات بالعملة الأساسية من لقطة قراءة محدودة. يتحقق الخادم من المنشأة النشطة والملكية والعضوية ومُنِع تغيير ownerUid بتحديثات العميل في firestore.rules. لا ترحيل أو تعديل للإجماليات أو المزامنة. نجحت 15 حالة دوال بالمحاكي وأربع مجموعات قواعد وowner_web.py في Chromium بمصادقة محاكاة. لم يختبر دخول إنتاجي. يلزم نشر القواعد ثم functions:ownerOverview وhosting والتحقق من تفعيل موفري الدخول وحساب الويب. يرتبط بتطبيق Open the owner dashboard from company settings. المرحلة السابقة dcb262d.

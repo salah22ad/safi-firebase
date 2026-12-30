@@ -1,0 +1,37 @@
+:root{color-scheme:light dark;--paper:#fff;--bg:#f2f7f5;--ink:#102d27;--muted:#526e67;--line:#d9e6e1;--green:#006b52;--accent:#007759;--tint:#e1f3ec}
+@media(prefers-color-scheme:dark){:root{--paper:#162923;--bg:#0c1b18;--ink:#f3fffb;--muted:#a1c4bb;--line:#2a453e;--accent:#65dcc1;--tint:#223f36}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Tahoma,Arial,sans-serif}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+nav,main{width:min(1150px,93%);margin:auto}
+nav,.tools,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{padding:14px 0;font-size:20px}
+i{font-style:normal;font-size:28px;color:var(--accent);vertical-align:middle}
+form,article{border-radius:20px;background:var(--paper);border:1px solid var(--line);padding:22px;min-width:0}
+form{max-width:420px;margin:7vh auto;padding:32px}
+h1,h2{margin:0;line-height:1.45;overflow-wrap:anywhere}
+h1{font-size:clamp(23px,4vw,32px)}
+h2{font-size:18px;margin-bottom:14px}
+small,p{color:var(--muted);font-size:14px}
+button,input{color:inherit;font:inherit;font-size:14px;min-height:44px;background:var(--paper);border-radius:13px;border:1px solid var(--line);padding:9px 14px}
+button{cursor:pointer;font-weight:bold}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:wait}
+.primary,[aria-pressed=true],#metrics article:first-child{background:var(--green);color:white;border-color:transparent}
+label,form button,input{display:block;width:100%;margin:12px 0}
+input{font-size:16px;margin-top:5px}
+.grid,#metrics{display:grid;gap:15px;grid-template-columns:1fr 1fr;margin:18px 0}
+#metrics{grid-template-columns:repeat(4,1fr)}
+#metrics bdi{display:block;font-size:clamp(18px,2.2vw,28px);margin-top:7px;overflow-wrap:anywhere}
+#metrics article:first-child small{color:#cef5ea}
+.row{padding:11px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row bdi{font-weight:bold;color:var(--accent)}
+.row .negative{color:#d85742}
+article>div{max-height:345px;overflow:auto}
+#trend .row{display:grid;grid-template-columns:50px 1fr minmax(65px,auto);font-size:14px}
+meter{width:100%;accent-color:var(--accent)}
+#period{display:flex;gap:5px;flex-wrap:wrap}
+#status{color:var(--accent);font-weight:bold}
+@media(max-width:850px){#metrics{grid-template-columns:1fr 1fr}}
+@media(max-width:660px){.grid{grid-template-columns:1fr}article{padding:15px}#metrics{gap:8px}button{padding:8px 10px}}
+@media(max-width:340px){#metrics{grid-template-columns:1fr}}

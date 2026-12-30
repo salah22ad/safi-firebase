@@ -25,6 +25,7 @@ try {
     batch.set(doc(db,path+"/"+child),{id:child.split("/")[1]});
   batch.set(doc(db,"users/alice"),{activeCompanyId:"shop",onboardingCompleted:true},{merge:true});
   await assertSucceeds(batch.commit());
+  await assertFails(setDoc(doc(db,path),{ownerUid:"bob"},{merge:true}));
   assert.deepEqual((await getDocFromServer(doc(db,path+"/members/alice"))).data(),owner);
   await assertSucceeds(setDoc(doc(db,path+"/accounts/one"),{id:"one"}));
   await assertFails(setDoc(doc(other,path+"/accounts/two"),{id:"two"}));

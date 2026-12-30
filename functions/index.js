@@ -20,3 +20,4 @@ Object.assign(exports, require("./src/fixedAssets"));
 exports.ledgerReview = require("./src/ledgerReviews").ledgerReview;
 exports.revokeEmployeeDevice = require("./src/deviceRequests").revoke;
 exports.partnerOpeningWindow = require("./src/openingWindow").partnerOpeningWindow;
+exports.ownerOverview = require("./src/ownerOverview").ownerOverview;

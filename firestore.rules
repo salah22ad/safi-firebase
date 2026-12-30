@@ -80,7 +80,8 @@ service cloud.firestore {
       }
       allow read: if isActiveMember(companyId);
       allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
-      allow update: if isOwnerOrAdmin(companyId);
+      allow update: if isOwnerOrAdmin(companyId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["ownerUid"]);
       allow delete: if false;
 
       match /members/{memberId} {
