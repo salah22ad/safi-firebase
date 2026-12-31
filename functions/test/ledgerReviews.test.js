@@ -28,6 +28,14 @@ test("ledger review enforces document version, scope, expiry and one decision",a
   };
   assert.equal((await call("staff")).status,"SENT");
   assert.equal((await call("staff")).status,"PENDING");
+  const initial=(await pending.get()).data();
+  for(const uid of ["a","b"])assert.equal((await c.collection("notifications").doc(uid).collection("items").doc(initial.key).get()).get("expires"),initial.expires);
+  await pending.update({amount:21});
+  assert.deepEqual(await decide(),["CLOSED","STALE"]);
+  await call("staff");
+  await pending.update({number:"S2"});
+  assert.deepEqual(await decide(),["CLOSED","STALE"]);
+  await call("staff");
   await sale.update({notes:"changed"});
   assert.deepEqual(await decide(),["CLOSED","STALE"]);
   await call("staff");
@@ -35,7 +43,7 @@ test("ledger review enforces document version, scope, expiry and one decision",a
   assert.deepEqual(await decide(),["CLOSED","STALE"]);
   await call("staff");
   assert.deepEqual(await decide(),["APPROVED","CLOSED"]);
-  assert.equal((await c.collection("ledger_decisions").get()).size,3);
+  assert.equal((await c.collection("ledger_decisions").get()).size,5);
   assert.equal((await sale.get()).get("netAmount"),20);
   await c.collection("journal_entries").doc("e").set({referenceId:"s",referenceType:"SALES",status:"POSTED"});
   await assert.rejects(call("staff"));

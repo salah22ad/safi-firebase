@@ -184,3 +184,6 @@
 ### 154 — 2026-12-31 — Verify asset writeoff and prevent duplicate disposal
 بعد ed60aac وبالتنسيق مع مرحلة Android 173 بعد 6b70086، وسّعنا functions/test/fixedAssets.test.js ليتحقق بعد إهلاك مولد ١ من خسارة الاستبعاد وتوازن القيد ورفض التكرار والإهلاك اللاحق. نجح الاختبار على محاكي Firestore. لا تغيير تشغيلي أو ترحيل أو نشر لهذا الاختبار ولم يُختبر بيع فعلي.
 استدراك توثيقي للكوميت cc81b80 بعنوان feat(assets): edit linked accounts before first post. أضاف functions/src/fixedAssets.js خيار إثبات الاقتناء نقدًا أو عبر البنك أو المورد، والأرصدة القديمة دون حركة نقد، مع تقييد تغيير الحسابات قبل الترحيل. يتطلب تفعيل ذلك نشر manageAssets ومراجعة طبيعة الحسابات القديمة. لا يثبت هذا الاختبار نشر الدالة أو صحة جميع طرق الدفع في الإنتاج.
+
+### 155 — 2027-01-01 — Bind ledger inbox expiry and verify competing decisions
+بعد 4c8bea7 ومع Android c9fce83 أضاف functions/src/ledgerReviews.js مهلة المراجعة القائمة إلى إشعاراتها الجديدة، وطابق المبلغ والرقم صراحة مع نسخة المصدر عند القرار وتجديد الطلب. نجح اختبارا ledgerReviews وdeviceRevoke على محاكي Firestore بما فيهما رفض التغيير والحسم مرة واحدة. لا تغيير قيود أو ترحيل أو مزامنة محلية. يلزم نشر ledgerReview وتحديث التطبيق. لم يُختبر الإنتاج.

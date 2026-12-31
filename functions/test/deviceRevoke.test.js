@@ -24,7 +24,8 @@ test("device removal verifies scope and version, closes the matching inbox and r
   const item=c.collection("notifications").doc("owner").collection("items").doc("device_1");
   await ref.set({id:item.id,previousDevice:"mobile",recipients:["owner"]});
   await item.set({read:false});
-  assert.equal((await call("manager")).status,"REMOVED");
+  const race=await Promise.all([call("manager"),call("manager")]);
+  assert.deepEqual(race.map(x=>x.status).sort(),["REMOVED","STALE"]);
   assert.equal((await call("manager")).status,"STALE");
   assert.deepEqual((await members.doc("cash").get()).get("devices"),{other:device});
   assert.equal((await ref.get()).exists,false);

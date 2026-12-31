@@ -13,7 +13,7 @@ const stamp=()=>admin.firestore.FieldValue.serverTimestamp();
 
 const stockKinds=["stock_sales","stock_purchases","stock_returns"];
 const cents=x=>Math.sign(x)*Math.round(Math.abs(x)*100+1e-8);
-const unchanged=(a,b)=>a.version.isEqual(b.version) && a.evidence===b.evidence;
+const unchanged=(a,b)=>a.amount===b.amount && a.number===b.number && a.version.isEqual(b.version) && a.evidence===b.evidence;
 
 async function stockEvidence(tx,company,id,entries){
   const moves=await tx.get(company.collection("stock_movements").where("referenceId","==",id));
@@ -97,7 +97,7 @@ exports.ledgerReview=onCall(async ({auth,data})=>{
       const name=actor.fullName||actor.name||"—";
       tx.set(ref,{...source,key,kind,id,recipients,reason:reason.trim(),requester:auth.uid,name,expires,createdAt:stamp()});
       for(const uid of recipients)tx.create(inbox(uid,key),{
-        category:"review",title:"مراجعة محاسبية",read:false,createdAt:stamp(),
+        category:"review",expires,title:"مراجعة محاسبية",read:false,createdAt:stamp(),
         message:[name,number,source.amount,reason.trim()].join(" • ")+
           (source.evidence?"\n1104 · "+source.movementCost+" − "+source.ledgerImpact+" = "+source.difference:"")
       });
