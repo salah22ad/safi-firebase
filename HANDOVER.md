@@ -165,3 +165,6 @@
 
 ### 148 — 2026-12-31 — Provide bilingual price list workbooks and verify atomic batches
 لم تتوفر قوالب للقوائم. أضيف prices-ar.xlsx وprices-en.xlsx في public/templates. تحقق قارئ التطبيق من نسختين معبأتين مع حفظ أصفار الباركود. نجح tests/staff.mjs في المحاكي لحفظ 50 سعرًا ورفض دفعة بآخر صف غير صالح دون تغيير الأول. لا ترحيل أو تغيير للقيود أو المزامنة. يتطلب نشر Hosting وقواعد 7bd3989 مع تطبيق Import reviewed base unit price lists from Excel. لم يختبر التحميل من الإنتاج. السابقة 7bd3989.
+
+### 149 — 2026-12-31 — Supply bilingual account opening workbooks
+أضيف قالبا accounts-ar وaccounts-en إلى public/templates لرمز الأب والحساب والاسم والمدين والدائن. طابقنا ملفي التطبيق اللذين قرأهما اختبار AccountWorkbookTest. لا تعديل لقاعدة البيانات أو المزامنة أو القيود. انشر Hosting لإتاحة الروابط. التطبيق Import leaf accounts with reviewed opening balances يتضمن القالبين أيضًا. لم يختبر الإنتاج. السابقة 2e660b5.
