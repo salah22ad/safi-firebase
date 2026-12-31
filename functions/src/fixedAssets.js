@@ -7,7 +7,7 @@ function check(ok,message,code="failed-precondition"){
 const offset=10800000; // Same fiscal clock as payroll
 const valid=id=>typeof id==="string" && /^[\w-]{1,100}$/.test(id);
 function preview(a){
-  if(a.posted===a.life) return {...a,next:null,amount:0};
+  if(a.disposed || a.posted===a.life) return {...a,next:null,amount:0};
   const [y,m]=a.start.split("-").map(Number);
   const end=Date.UTC(y,m+a.posted,1);
   // Round the cumulative target once, so the last month lands exactly on residual.
@@ -34,7 +34,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
       return {more:page.size>50,rows:page.docs.slice(0,50).map(d=>preview(d.data()))};
     }
     check(manager || actor.permissions?.canManageJournals===true,"Manager","permission-denied");
-    check(valid(id) && ["register","post","updateAccounts"].includes(action),"Input");
+    check(valid(id) && ["register","post","updateAccounts","dispose"].includes(action),"Input");
     const ref=assets.doc(id);
     const old=(await tx.get(ref)).data();
     const now=Date.now();
@@ -157,8 +157,89 @@ exports.manageAssets=onCall(async ({auth,data})=>{
       return {id};
     }
     check(old,"Missing");
+    if(action==="dispose"){
+      check(!old.disposed,"Disposed","already-exists");
+      check(old.asset && old.asset.accountId,"Input");
+      const method=data.method;
+      check(["CASH","BANK","CREDIT","WRITEOFF"].includes(method),"Input");
+      const when=data.date;
+      check(Number.isSafeInteger(when) && when>0 && when<=now,"Input");
+      const [sy,sm]=old.start.split("-").map(Number);
+      check(when>=Date.UTC(sy,sm-1,1)-offset-1,"Input");
+      const proceeds=data.proceeds===undefined?0:data.proceeds;
+      check(Number.isSafeInteger(proceeds) && proceeds>=0 && proceeds<=1e13,"Input");
+      if(method==="WRITEOFF") check(proceeds===0,"Input");
+      else if(method!=="CREDIT") check(proceeds>0,"Input");
+      const fiscalYear=new Date(when+offset).getUTCFullYear();
+      await checkPeriod(when,fiscalYear);
+      const assetAcc=await account(old.asset.accountCode,/^12\d+$/,"ASSET","DEBIT");
+      const contraAcc=await account(old.credit.accountCode,/^12\d+$/,"ASSET","CREDIT");
+      check(assetAcc.accountId===old.asset.accountId && contraAcc.accountId===old.credit.accountId,"Account");
+      const r2=n=>Math.round(n*100)/100;
+      const book=old.cost-old.accumulated;
+      const gain=proceeds>book?proceeds-book:0;
+      const loss=proceeds<book?book-proceeds:0;
+      const raw=[]; let voucherId=null,cur=null;
+      if(method==="CASH"||method==="BANK"){
+        check(valid(data.boxId),"Input");
+        const box=(await tx.get(company.collection("boxes").doc(data.boxId))).data();
+        check(box && !box.isDeleted && box.isActive!==false,"Account");
+        cur=(await tx.get(company.collection("currencies").doc(box.currencyId))).data();
+        check(cur && cur.isBaseCurrency && !cur.isDeleted,"Base currency only");
+        const b=await account(box.accountCode,/^110[12]\d+$/,"ASSET","DEBIT");
+        check(b.accountId===box.accountId,"Account");
+        voucherId="asset_disp_"+id;
+        raw.push({...b,debit:proceeds/100,credit:0,currencyId:cur.id,foreignAmount:proceeds/100});
+      }else if(method==="CREDIT"){
+        check(proceeds>0 && valid(data.partnerId),"Input");
+        const p=(await tx.get(company.collection("contacts").doc(data.partnerId))).data();
+        check(p && !p.isDeleted && ["CUSTOMER","BOTH"].includes(p.type),"Account");
+        const c=await account(p.accountCode,/^1103\d+$/,"ASSET","DEBIT");
+        check(c.accountId===p.accountId,"Account");
+        raw.push({...c,debit:proceeds/100,credit:0});
+      }
+      if(loss>0){
+        const l=await account(data.lossAccount,/^52\d+$/,"EXPENSE","DEBIT");
+        raw.push({...l,debit:loss/100,credit:0});
+      }
+      if(gain>0){
+        const g=await account(data.gainAccount,/^42\d+$/,"REVENUE","CREDIT");
+        raw.push({...g,debit:0,credit:gain/100});
+      }
+      if(old.accumulated>0) raw.push({...contraAcc,debit:old.accumulated/100,credit:0});
+      raw.push({...assetAcc,debit:0,credit:old.cost/100});
+      const totalDebit=r2(raw.reduce((a,l)=>a+l.debit,0));
+      const totalCredit=r2(raw.reduce((a,l)=>a+l.credit,0));
+      check(totalDebit>0 && Math.abs(totalDebit-totalCredit)<0.005,"Unbalanced");
+      const description="استبعاد أصل "+old.name;
+      const stamp=admin.firestore.FieldValue.serverTimestamp();
+      const entryId=voucherId||("asset_disp_"+id);
+      const lines=raw.map((l,i)=>({accountId:l.accountId,accountCode:l.accountCode,
+        id:randomUUID(),lineOrder:i+1,description,debit:r2(l.debit),credit:r2(l.credit),
+        currencyId:l.currencyId||null,foreignAmount:l.foreignAmount||0,exchangeRate:1}));
+      if(voucherId){
+        tx.create(company.collection("vouchers").doc(voucherId),{
+          id:voucherId,voucherNumber:voucherId,type:"RECEIPT",amount:proceeds/100,
+          boxId:data.boxId,accountId:assetAcc.accountId,userId:auth.uid,description,date:when,
+          currencyAmount:proceeds/100,currencySymbol:cur.symbol||cur.code,exchangeRate:1,
+          isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
+      }
+      tx.create(company.collection("journal_entries").doc(entryId),{
+        id:entryId,entryNumber:entryId,entryDate:when,fiscalYear,description,
+        referenceType:voucherId?"RECEIPT":"ASSET_DISPOSAL",referenceId:voucherId||id,
+        status:"POSTED",totalDebit,totalCredit,userId:auth.uid,lines,
+        isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
+      tx.update(ref,{disposed:{method,date:when,proceeds,book,gain,loss,
+        boxId:data.boxId||null,partnerId:data.partnerId||null,entryId,by:auth.uid,at:now}});
+      tx.set(company.collection("sync_beacons").doc("master"),{
+        journalVer:admin.firestore.FieldValue.increment(1),
+        masterVer:admin.firestore.FieldValue.increment(1),
+        ["userTxVer."+auth.uid]:admin.firestore.FieldValue.increment(1),
+        serverUpdatedAt:stamp},{merge:true});
+      return {id,entryId,book,gain,loss};
+    }
     if(action==="updateAccounts"){
-      check(old.posted===0 && !old.openingEntryId,"Posted");
+      check(old.posted===0 && !old.openingEntryId && !old.disposed,"Posted");
       const debit=await account(data.expense,/^52\d+$/,"EXPENSE","DEBIT");
       const credit=await account(data.contra,/^12\d+$/,"ASSET","CREDIT");
       check(data.contra!=="1201" && data.contra!==old.asset?.accountCode,"Account");
