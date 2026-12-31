@@ -245,6 +245,25 @@ service cloud.firestore {
               && request.resource.data.reason.size()>0 && request.resource.data.reason.size()<=160));
       }
 
+      match /selling_prices/{key} {
+        function salesMember(){
+          return isActiveMember(companyId) && !memberDoc(companyId).data.get("isDeleted",false)
+            && request.auth.token.get("companyId",companyId)==companyId;
+        }
+        function priceManager(){
+          return salesMember() && memberDoc(companyId).data.role in ["owner","admin"];
+        }
+        allow read: if salesMember() && (memberDoc(companyId).data.role in ["owner","admin"]
+          || memberDoc(companyId).data.get("permissions",{}).get("canOpenPOS",false)==true);
+        allow create,update: if priceManager() && request.resource.data.keys().hasOnly(["value","author","updatedAt"])
+          && request.resource.data.author==request.auth.uid && request.resource.data.updatedAt==request.time
+          && ((key.matches("customer_.*") && request.resource.data.value is string
+               && request.resource.data.value.size()>0 && request.resource.data.value.size()<=64)
+            || (key.matches("(list|contract)_.*") && request.resource.data.value is int
+               && request.resource.data.value>0 && request.resource.data.value<=10000000000000));
+        allow delete: if priceManager();
+      }
+
       match /commission_plans/{employee} {
         function payrollManager() {
           return isActiveMember(companyId) && memberDoc(companyId).data.role in ["owner","admin"]

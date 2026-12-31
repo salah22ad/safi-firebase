@@ -23,6 +23,11 @@ try {
     const db=env.authenticatedContext(role,{companyId}).firestore();
     await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"staff_history")));
     await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"payroll")));
+    const price=doc(db,base+"selling_prices/contract_test");
+    const data={author:role,updatedAt:serverTimestamp(),value:12000};
+    await (allowed?assertSucceeds:assertFails)(setDoc(price,data));
+    await assertFails(setDoc(price,{...data,value:-1}));
+    await (allowed?assertSucceeds:assertFails)(getDoc(price));
     const plan={basis:"COLLECTED",seller:"cashier",month:"2026-12",author:role,updatedAt:serverTimestamp(),rate:5000000,product:""};
     await (allowed?assertSucceeds:assertFails)(setDoc(doc(db,base+"commission_plans/hr"),plan));
     await assertFails(setDoc(doc(db,base+"commission_plans/hr"),{...plan,rate:100000001}));
@@ -36,6 +41,9 @@ try {
     await assertFails(updateDoc(doc(db,base+"staff_history/event"),{action:"UPDATE"}));
   }
   const self=env.authenticatedContext("cashier",{companyId:"shop",deviceId:"one"}).firestore();
+  await env.withSecurityRulesDisabled(async ctx=>updateDoc(doc(ctx.firestore(),base+"members/cashier"),{permissions:{canOpenPOS:true}}));
+  await assertSucceeds(getDocs(collection(self,base+"selling_prices")));
+  await assertFails(setDoc(doc(self,base+"selling_prices/list_test"),{author:"cashier",updatedAt:serverTimestamp(),value:100}));
   await assertFails(setDoc(doc(self,base+"payroll_sources/used"),{used:0}));
   await assertFails(setDoc(doc(self,base+"journal_entries/rev"),{entryDate:1000,referenceType:"REVERSAL",referenceId:"used"}));
   await assertSucceeds(setDoc(doc(self,base+"journal_entries/rev"),{entryDate:1000,referenceType:"REVERSAL",referenceId:"unused"}));

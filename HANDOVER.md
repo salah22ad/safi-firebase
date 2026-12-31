@@ -159,3 +159,6 @@
 
 ### 146 — 2026-12-31 — Certify matching bank statements against cloud journals
 لم يكن اعتماد المطابقة متاحًا. أضيفت confirmBankStatement في functions/index.js وsrc/bank.js للتحقق من صلاحية المسؤول والحساب والتاريخ والمبلغ ورقم القيد، وحفظ بصمة اعتماد واحدة في bank_confirmations للحساب والفترة دون كتابة قيد. نجح test/bank.test.js في المحاكي بما فيه التكرار والعزل وتغيير البيانات. لم تختبر كشوف حقيقية. تنشر الدالة قبل تطبيق Compare Excel statements and confirm unambiguous bank matches. السابقة 79ac2a6.
+
+### 147 — 2026-12-31 — Protect tenant selling price lists and contracts
+لم يكن هناك مخزن للأسعار الخاصة. أضيفت في firestore.rules مجموعة selling_prices لكل منشأة مع التحقق من المؤلف والوقت والقيمة وحصر الكتابة بالمالك والإدارة والقراءة لهم ولموظف البيع المفعل. نجح tests/staff.mjs على المحاكي بما فيه منع الكاشير من الكتابة وعزل المنشآت. لا تعديل للقيود أو ترحيل للبيانات القديمة. لم تختبر بيئة الإنتاج. انشر firestore:rules قبل تطبيق Apply customer contracts and configurable selling price lists. السابقة ceb031e.
