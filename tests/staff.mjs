@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertFails,assertSucceeds} from "@firebase/rules-unit-testing";
-import {serverTimestamp,getDoc,doc,collection,setDoc,getDocs,updateDoc,query,orderBy,where,setLogLevel} from "firebase/firestore";
+import {runTransaction,serverTimestamp,getDoc,doc,collection,setDoc,getDocs,updateDoc,query,orderBy,where,setLogLevel} from "firebase/firestore";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
@@ -40,6 +40,17 @@ try {
     await assertFails(setDoc(doc(db,base+"staff_history/new"),{action:"LOGIN"}));
     await assertFails(updateDoc(doc(db,base+"staff_history/event"),{action:"UPDATE"}));
   }
+  const sellerAdmin=env.authenticatedContext("admin",{companyId:"shop"}).firestore();
+  const prices=Array.from({length:50},(_,i)=>doc(sellerAdmin,base+"selling_prices/list_"+i));
+  const savePrices=invalid=>runTransaction(sellerAdmin,async tx=>{
+    for(const ref of prices)await tx.get(ref);
+    for(const [index,ref] of prices.entries())tx.set(ref,{
+      author:"admin",updatedAt:serverTimestamp(),value:invalid?(index===49?0:200):100
+    });
+  });
+  await assertSucceeds(savePrices(false));
+  await assertFails(savePrices(true));
+  assert.equal((await getDoc(prices[0])).data().value,100);
   const self=env.authenticatedContext("cashier",{companyId:"shop",deviceId:"one"}).firestore();
   await env.withSecurityRulesDisabled(async ctx=>updateDoc(doc(ctx.firestore(),base+"members/cashier"),{permissions:{canOpenPOS:true}}));
   await assertSucceeds(getDocs(collection(self,base+"selling_prices")));

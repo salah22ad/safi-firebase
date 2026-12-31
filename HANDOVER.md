@@ -162,3 +162,6 @@
 
 ### 147 — 2026-12-31 — Protect tenant selling price lists and contracts
 لم يكن هناك مخزن للأسعار الخاصة. أضيفت في firestore.rules مجموعة selling_prices لكل منشأة مع التحقق من المؤلف والوقت والقيمة وحصر الكتابة بالمالك والإدارة والقراءة لهم ولموظف البيع المفعل. نجح tests/staff.mjs على المحاكي بما فيه منع الكاشير من الكتابة وعزل المنشآت. لا تعديل للقيود أو ترحيل للبيانات القديمة. لم تختبر بيئة الإنتاج. انشر firestore:rules قبل تطبيق Apply customer contracts and configurable selling price lists. السابقة ceb031e.
+
+### 148 — 2026-12-31 — Provide bilingual price list workbooks and verify atomic batches
+لم تتوفر قوالب للقوائم. أضيف prices-ar.xlsx وprices-en.xlsx في public/templates. تحقق قارئ التطبيق من نسختين معبأتين مع حفظ أصفار الباركود. نجح tests/staff.mjs في المحاكي لحفظ 50 سعرًا ورفض دفعة بآخر صف غير صالح دون تغيير الأول. لا ترحيل أو تغيير للقيود أو المزامنة. يتطلب نشر Hosting وقواعد 7bd3989 مع تطبيق Import reviewed base unit price lists from Excel. لم يختبر التحميل من الإنتاج. السابقة 7bd3989.
