@@ -168,3 +168,6 @@
 
 ### 149 — 2026-12-31 — Supply bilingual account opening workbooks
 أضيف قالبا accounts-ar وaccounts-en إلى public/templates لرمز الأب والحساب والاسم والمدين والدائن. طابقنا ملفي التطبيق اللذين قرأهما اختبار AccountWorkbookTest. لا تعديل لقاعدة البيانات أو المزامنة أو القيود. انشر Hosting لإتاحة الروابط. التطبيق Import leaf accounts with reviewed opening balances يتضمن القالبين أيضًا. لم يختبر الإنتاج. السابقة 2e660b5.
+
+### 150 — 2026-12-31 — Extend bilingual product templates with opening inventory
+أضيف المخزن والكمية الافتتاحية في public/templates/products بالعربية والإنجليزية. تطابقت النسخ مع ملفات التطبيق المقروءة في اختبار الاستيراد. لا ترحيل أو تعديل لقواعد المزامنة. التطبيق Import opening inventory alongside new products يسجل الحركة والقيد عند التأكيد. وزع التطبيق أولًا ثم انشر Hosting. لم يختبر التنزيل من الإنتاج. السابقة 7a50504.
