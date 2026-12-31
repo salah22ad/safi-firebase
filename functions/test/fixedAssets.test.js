@@ -60,6 +60,15 @@ test("fixed asset approval, rounding, tenant and fiscal locks",async t=>{
   const journal=(await c.collection("journal_entries").where("referenceId","==","222").get()).docs[0].data();
   assert.deepEqual(journal.lines.map(l=>l.accountCode),["520799","120199"]);
   await assert.rejects(run("updateAccounts",generator),/Posted/);
+  const retire=()=>run("dispose",{id:"222",method:"WRITEOFF",date:Date.UTC(2024,1,1),lossAccount:"5206"});
+  const disposed=await retire();
+  assert.equal(disposed.loss,generator.cost-saved.amount);
+  const writeoff=(await c.collection("journal_entries").doc(disposed.entryId).get()).data();
+  assert.equal(writeoff.totalDebit,27000);
+  assert.equal(writeoff.totalCredit,writeoff.totalDebit);
+  assert.equal((await reopen()).next,null);
+  await assert.rejects(retire(),/Disposed/);
+  await assert.rejects(run("post",{id:"222",month:"2023-01",amount:29166}),/Refresh/);
   await put("periods/current",{until:Date.UTC(2024,0,1)});
   await assert.rejects(run("register",{...asset,id:"locked"}),/Closed period/);
   await assert.rejects(run("post",{id:"pc",month:"2022-12",amount:1000000}),/Closed period/);
