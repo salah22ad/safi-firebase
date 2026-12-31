@@ -156,3 +156,6 @@
 
 ### 145 — 2026-12-31 — Restrict commission plans to payroll managers
 أضيفت commission_plans إلى firestore.rules لربط خطة الموظف بالبائع والتحقق من الأساس والشهر والنسبة والمحرر. نجح tests/staff.mjs على المحاكي بما فيه رفض معدل غير صالح وربط موظف آخر. لا ترحيل محاسبي أو تغيير للمزامنة. انشر القواعد قبل تطبيق Connect saved seller commissions to payroll review. لم يختبر الإنتاج. السابقة 85ca224.
+
+### 146 — 2026-12-31 — Certify matching bank statements against cloud journals
+لم يكن اعتماد المطابقة متاحًا. أضيفت confirmBankStatement في functions/index.js وsrc/bank.js للتحقق من صلاحية المسؤول والحساب والتاريخ والمبلغ ورقم القيد، وحفظ بصمة اعتماد واحدة في bank_confirmations للحساب والفترة دون كتابة قيد. نجح test/bank.test.js في المحاكي بما فيه التكرار والعزل وتغيير البيانات. لم تختبر كشوف حقيقية. تنشر الدالة قبل تطبيق Compare Excel statements and confirm unambiguous bank matches. السابقة 79ac2a6.
