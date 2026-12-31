@@ -38,12 +38,12 @@ exports.manageAssets=onCall(async ({auth,data})=>{
     const ref=assets.doc(id);
     const old=(await tx.get(ref)).data();
     const now=Date.now();
-    const account=async (code,prefix,type)=>{
+    const account=async (code,prefix,type,nature)=>{
       check(typeof code==="string" && prefix.test(code),"Account");
       const result=await tx.get(company.collection("accounts").where("code","==",code));
       const docs=result.docs.filter(d=>!d.data().isDeleted);
       const a=docs[0]?.data();
-      check(docs.length===1 && a.isActive && a.isLeaf && a.type===type,"Account");
+      check(docs.length===1 && a.isActive && a.isLeaf && a.type===type && (!nature || a.nature===nature),"Account");
       return {accountId:docs[0].id,accountCode:code};
     };
     const checkPeriod=async(date,fiscalYear)=>{
@@ -62,8 +62,8 @@ exports.manageAssets=onCall(async ({auth,data})=>{
       const [year,month]=start.split("-").map(Number);
       const acqDate=Date.UTC(year,month,1)-offset-1;
       await checkPeriod(acqDate,year);
-      const debit=await account(expense,/^52\d+$/,"EXPENSE");
-      const credit=await account(contra,/^12\d+$/,"ASSET");
+      const debit=await account(expense,/^52\d+$/,"EXPENSE","DEBIT");
+      const credit=await account(contra,/^12\d+$/,"ASSET","CREDIT");
       check(contra!=="1201","Account");
       const stamp=admin.firestore.FieldValue.serverTimestamp();
       const cumulative=months=>{
@@ -73,6 +73,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
       const postedInit=data.posted===undefined?0:data.posted;
       check(Number.isInteger(postedInit) && postedInit>=0 && postedInit<=life,"Input");
       const accInit=data.accumulated===undefined?cumulative(postedInit):data.accumulated;
+      if(postedInit===life)check(accInit===cost-residual,"Input");
       check(Number.isSafeInteger(accInit) && accInit>=0 && accInit<=cost-residual,"Input");
       if(postedInit<life) check(cumulative(postedInit+1)>accInit,"Input");
       const legacy=postedInit>0 || accInit>0;
@@ -80,7 +81,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
         posted:postedInit,accumulated:accInit,legacy,createdBy:auth.uid,createdAt:now};
       let assetAcc=null;
       if(typeof data.assetAccount==="string" && data.assetAccount){
-        assetAcc=await account(data.assetAccount,/^12\d+$/,"ASSET");
+        assetAcc=await account(data.assetAccount,/^12\d+$/,"ASSET","DEBIT");
         check(assetAcc.accountCode!==contra,"Account");
         record.asset=assetAcc;
       }
@@ -96,7 +97,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
           const supplier=await account(partner.accountCode,/^2101\d+$/,"LIABILITY");
           check(supplier.accountId===partner.accountId,"Account");
           const entry=company.collection("journal_entries").doc("asset_acq_"+id);
-          const lines=[assetAcc,supplier].map((a,i)=>({...a,id:randomUUID(),lineOrder:i+1,description,
+          const lines=[assetAcc,supplier].map((a,i)=>({...a,partnerId:i?acq.partnerId:null,id:randomUUID(),lineOrder:i+1,description,
             debit:i?0:cost/100,credit:i?cost/100:0,currencyId:null,foreignAmount:0,exchangeRate:1}));
           tx.create(entry,{id:entry.id,entryNumber:entry.id,entryDate:acqDate,fiscalYear:year,description,
             referenceType:"ASSET_ACQUISITION",referenceId:id,status:"POSTED",totalDebit:cost/100,
@@ -108,7 +109,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
           check(box && !box.isDeleted && box.isActive!==false,"Account");
           const currency=(await tx.get(company.collection("currencies").doc(box.currencyId))).data();
           check(currency && currency.isBaseCurrency && !currency.isDeleted,"Base currency only");
-          const boxAcc=await account(box.accountCode,/^110[12]\d+$/,"ASSET");
+          const boxAcc=await account(box.accountCode,acq.method==="BANK"?/^1102\d+$/:/^1101\d+$/,"ASSET","DEBIT");
           check(boxAcc.accountId===box.accountId,"Account");
           const vid="asset_acq_"+id;
           const lines=[assetAcc,boxAcc].map((a,i)=>({...a,id:randomUUID(),lineOrder:i+1,description,
@@ -157,10 +158,10 @@ exports.manageAssets=onCall(async ({auth,data})=>{
     }
     check(old,"Missing");
     if(action==="updateAccounts"){
-      check(old.posted===0,"Posted");
-      const debit=await account(data.expense,/^52\d+$/,"EXPENSE");
-      const credit=await account(data.contra,/^12\d+$/,"ASSET");
-      check(data.contra!=="1201","Account");
+      check(old.posted===0 && !old.openingEntryId,"Posted");
+      const debit=await account(data.expense,/^52\d+$/,"EXPENSE","DEBIT");
+      const credit=await account(data.contra,/^12\d+$/,"ASSET","CREDIT");
+      check(data.contra!=="1201" && data.contra!==old.asset?.accountCode,"Account");
       tx.update(ref,{debit,credit,updatedAt:now});
       return {id};
     }
@@ -169,8 +170,8 @@ exports.manageAssets=onCall(async ({auth,data})=>{
     check(date<=now,"Future");
     const fiscalYear=Number(next.slice(0,4));
     await checkPeriod(date,fiscalYear);
-    const debit=await account(old.debit.accountCode,/^52\d+$/,"EXPENSE");
-    const credit=await account(old.credit.accountCode,/^12\d+$/,"ASSET");
+    const debit=await account(old.debit.accountCode,/^52\d+$/,"EXPENSE","DEBIT");
+    const credit=await account(old.credit.accountCode,/^12\d+$/,"ASSET","CREDIT");
     check(debit.accountId===old.debit.accountId && credit.accountId===old.credit.accountId,"Account");
     const entry=company.collection("journal_entries").doc("asset_"+id+"_"+next);
     const description="إهلاك "+old.name+" "+next;

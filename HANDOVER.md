@@ -174,3 +174,6 @@
 
 ### 151 — 2026-12-31 — Preserve period boundaries across daily and monthly approvals
 كان الإقفال شهريًا. أضيف إلى periods.js إقفال يومي واستعادة الحد السابق مع فحص إهلاك آخر الشهر. نجح اختبار periods.test.js بالمحاكي قبل دمج تحديث الأصول، ولم يختبر الإنتاج. لا قيود جديدة. انشر managePeriod مع تطبيق Review daily and monthly period locks. السابقة cc81b80.
+
+### 152 — 2026-12-31 — Validate fixed asset posting account roles
+كان نوع الحساب وحده يسمح بمجمع مدين. تتحقق fixedAssets.js من الطبيعة والتمييز بين الأصل والمجمع والصندوق والبنك، وتربط سطر المورد بطرفه وتمنع التعديل بعد افتتاح. لا تغيير للقيود الحالية. اختبر fixedAssets.test.js على المحاكي مولد ١ بحسابين مخصصين وإعادة القراءة والتعديل والقيد ومنع التغيير بعد الترحيل. نجح اختبار الفترات. لم يختبر الإنتاج. راجع الحسابات القديمة الخالية من الطبيعة قبل نشر manageAssets مع Bind validated category and depreciation accounts. السابقة f36bf18.
