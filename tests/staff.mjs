@@ -12,7 +12,7 @@ try {
     const db=ctx.firestore();
     for(const role of ["admin","cashier","owner"])
       await setDoc(doc(db,base+"members/"+role),{role,isActive:true});
-    await updateDoc(doc(db,base+"members/cashier"),{devices:{one:{},two:{}}});
+    await updateDoc(doc(db,base+"members/cashier"),{employeeId:"hr",devices:{one:{},two:{}}});
     await setDoc(doc(db,base+"payroll_shift_locks/SHIFT_REALLOC_SHIFT_SHORTAGE_s1"),{sourceId:"used"});
     await setDoc(doc(db,base+"payroll_shift_locks/SHIFT_REALLOC_SHIFT_HANDOVER_SHORTAGE_s2"),{sourceId:"used2"});
     await setDoc(doc(db,base+"payroll_sources/used"),{used:100});
@@ -23,6 +23,10 @@ try {
     const db=env.authenticatedContext(role,{companyId}).firestore();
     await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"staff_history")));
     await (allowed?assertSucceeds:assertFails)(getDocs(collection(db,base+"payroll")));
+    const plan={basis:"COLLECTED",seller:"cashier",month:"2026-12",author:role,updatedAt:serverTimestamp(),rate:5000000,product:""};
+    await (allowed?assertSucceeds:assertFails)(setDoc(doc(db,base+"commission_plans/hr"),plan));
+    await assertFails(setDoc(doc(db,base+"commission_plans/hr"),{...plan,rate:100000001}));
+    await assertFails(setDoc(doc(db,base+"commission_plans/another"),plan));
     await assertFails(setDoc(doc(db,base+"payroll/new"),{state:"PAID"}));
     await assertFails(setDoc(doc(db,base+"journal_entries/payroll_fake"),{entryDate:1000}));
     await assertFails(setDoc(doc(db,base+"journal_entries/asset_fake"),{entryDate:1000}));

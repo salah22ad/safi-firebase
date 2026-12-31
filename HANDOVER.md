@@ -153,3 +153,6 @@
 
 ### 144ب — 2026-12-31 — Retire the standalone owner portal before deployment
 بناءً على استبعاد لوحة المالك أزيلت public/owner ودالة ownerOverview وتصديرها واختباراتها قبل نشرها. بقيت حماية ownerUid واختبارها. واجهة HTML المستقبلية للموظفين تتطلب صلاحيات مستقلة. لا أثر محاسبي أو تعديل للبيانات أو المزامنة. فُحص غياب التصدير ولم تُنشر اللوحة من هذه الجلسة. يقابله Remove the standalone owner settings link. المرحلة السابقة e7abd76.
+
+### 145 — 2026-12-31 — Restrict commission plans to payroll managers
+أضيفت commission_plans إلى firestore.rules لربط خطة الموظف بالبائع والتحقق من الأساس والشهر والنسبة والمحرر. نجح tests/staff.mjs على المحاكي بما فيه رفض معدل غير صالح وربط موظف آخر. لا ترحيل محاسبي أو تغيير للمزامنة. انشر القواعد قبل تطبيق Connect saved seller commissions to payroll review. لم يختبر الإنتاج. السابقة 85ca224.

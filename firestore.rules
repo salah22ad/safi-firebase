@@ -245,6 +245,25 @@ service cloud.firestore {
               && request.resource.data.reason.size()>0 && request.resource.data.reason.size()<=160));
       }
 
+      match /commission_plans/{employee} {
+        function payrollManager() {
+          return isActiveMember(companyId) && memberDoc(companyId).data.role in ["owner","admin"]
+            && !memberDoc(companyId).data.get("isDeleted",false)
+            && request.auth.token.get("companyId",companyId)==companyId;
+        }
+        allow get: if payrollManager();
+        allow create,update: if payrollManager()
+          && request.resource.data.keys().hasOnly(["basis","rate","seller","month","author","updatedAt","product"])
+          && request.resource.data.author==request.auth.uid && request.resource.data.updatedAt==request.time
+          && request.resource.data.rate is int && request.resource.data.rate>=0 && request.resource.data.rate<=100000000
+          && request.resource.data.month.matches("20[0-9]{2}-(0[1-9]|1[0-2])")
+          && request.resource.data.basis in ["GROSS","NET","PROFIT","COLLECTED","PRODUCT"]
+          && request.resource.data.product is string && request.resource.data.product.size()<=180
+          && (request.resource.data.basis!="PRODUCT" || request.resource.data.product.size()>0)
+          && request.resource.data.seller.matches("[a-zA-Z0-9_-]{1,180}")
+          && get(/databases/$(database)/documents/companies/$(companyId)/members/$(request.resource.data.seller)).data.employeeId==employee;
+      }
+
       match /payroll/{runId} {
         allow read: if isActiveMember(companyId) && memberDoc(companyId).data.role in ["owner","admin"]
           && memberDoc(companyId).data.get("isDeleted",false) != true
