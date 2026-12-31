@@ -34,7 +34,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
       return {more:page.size>50,rows:page.docs.slice(0,50).map(d=>preview(d.data()))};
     }
     check(manager || actor.permissions?.canManageJournals===true,"Manager","permission-denied");
-    check(valid(id) && ["register","post"].includes(action),"Input");
+    check(valid(id) && ["register","post","updateAccounts"].includes(action),"Input");
     const ref=assets.doc(id);
     const old=(await tx.get(ref)).data();
     const now=Date.now();
@@ -56,18 +56,114 @@ exports.manageAssets=onCall(async ({auth,data})=>{
       const {name,start,cost,residual,life,expense,contra}=data;
       check(typeof name==="string" && name.trim() && name.length<=100 &&
         typeof start==="string" && /^20\d\d-(0[1-9]|1[012])$/.test(start) &&
-        Number.isSafeInteger(cost) && cost<=1e13 && Number.isSafeInteger(residual) && residual>=0 &&
+        Number.isSafeInteger(cost) && cost>0 && cost<=1e13 &&
+        Number.isSafeInteger(residual) && residual>=0 &&
         Number.isInteger(life) && life>=1 && life<=1200 && cost-residual>=life,"Input");
       const [year,month]=start.split("-").map(Number);
-      await checkPeriod(Date.UTC(year,month,1)-offset-1,year);
+      const acqDate=Date.UTC(year,month,1)-offset-1;
+      await checkPeriod(acqDate,year);
       const debit=await account(expense,/^52\d+$/,"EXPENSE");
       const credit=await account(contra,/^12\d+$/,"ASSET");
       check(contra!=="1201","Account");
-      tx.create(ref,{id,name:name.trim(),cost,residual,life,start,debit,credit,posted:0,
-        accumulated:0,createdBy:auth.uid,createdAt:now});
+      const stamp=admin.firestore.FieldValue.serverTimestamp();
+      const cumulative=months=>{
+        const n=BigInt(life);
+        return Number((BigInt(cost-residual)*BigInt(months)+n/2n)/n);
+      };
+      const postedInit=data.posted===undefined?0:data.posted;
+      check(Number.isInteger(postedInit) && postedInit>=0 && postedInit<=life,"Input");
+      const accInit=data.accumulated===undefined?cumulative(postedInit):data.accumulated;
+      check(Number.isSafeInteger(accInit) && accInit>=0 && accInit<=cost-residual,"Input");
+      if(postedInit<life) check(cumulative(postedInit+1)>accInit,"Input");
+      const legacy=postedInit>0 || accInit>0;
+      const record={id,name:name.trim(),cost,residual,life,start,debit,credit,
+        posted:postedInit,accumulated:accInit,legacy,createdBy:auth.uid,createdAt:now};
+      let assetAcc=null;
+      if(typeof data.assetAccount==="string" && data.assetAccount){
+        assetAcc=await account(data.assetAccount,/^12\d+$/,"ASSET");
+        check(assetAcc.accountCode!==contra,"Account");
+        record.asset=assetAcc;
+      }
+      const acq=data.acquisition||null;
+      if(acq){
+        check(!legacy && assetAcc,"Input");
+        check(["CASH","BANK","CREDIT"].includes(acq.method),"Input");
+        const description="اقتناء أصل "+record.name;
+        if(acq.method==="CREDIT"){
+          check(valid(acq.partnerId),"Input");
+          const partner=(await tx.get(company.collection("contacts").doc(acq.partnerId))).data();
+          check(partner && !partner.isDeleted && ["SUPPLIER","BOTH"].includes(partner.type),"Account");
+          const supplier=await account(partner.accountCode,/^2101\d+$/,"LIABILITY");
+          check(supplier.accountId===partner.accountId,"Account");
+          const entry=company.collection("journal_entries").doc("asset_acq_"+id);
+          const lines=[assetAcc,supplier].map((a,i)=>({...a,id:randomUUID(),lineOrder:i+1,description,
+            debit:i?0:cost/100,credit:i?cost/100:0,currencyId:null,foreignAmount:0,exchangeRate:1}));
+          tx.create(entry,{id:entry.id,entryNumber:entry.id,entryDate:acqDate,fiscalYear:year,description,
+            referenceType:"ASSET_ACQUISITION",referenceId:id,status:"POSTED",totalDebit:cost/100,
+            totalCredit:cost/100,userId:auth.uid,lines,isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
+          record.acquisition={method:"CREDIT",partnerId:acq.partnerId,entryId:entry.id};
+        }else{
+          check(valid(acq.boxId),"Input");
+          const box=(await tx.get(company.collection("boxes").doc(acq.boxId))).data();
+          check(box && !box.isDeleted && box.isActive!==false,"Account");
+          const currency=(await tx.get(company.collection("currencies").doc(box.currencyId))).data();
+          check(currency && currency.isBaseCurrency && !currency.isDeleted,"Base currency only");
+          const boxAcc=await account(box.accountCode,/^110[12]\d+$/,"ASSET");
+          check(boxAcc.accountId===box.accountId,"Account");
+          const vid="asset_acq_"+id;
+          const lines=[assetAcc,boxAcc].map((a,i)=>({...a,id:randomUUID(),lineOrder:i+1,description,
+            debit:i?0:cost/100,credit:i?cost/100:0,
+            currencyId:i?box.currencyId:null,foreignAmount:i?cost/100:0,exchangeRate:1}));
+          tx.create(company.collection("vouchers").doc(vid),{
+            id:vid,voucherNumber:vid,type:"PAYMENT",amount:cost/100,boxId:acq.boxId,
+            accountId:assetAcc.accountId,userId:auth.uid,description,date:acqDate,
+            currencyAmount:cost/100,currencySymbol:currency.symbol||currency.code,exchangeRate:1,
+            isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
+          tx.create(company.collection("journal_entries").doc(vid),{
+            id:vid,entryNumber:vid,entryDate:acqDate,fiscalYear:year,description,
+            referenceType:"PAYMENT",referenceId:vid,status:"POSTED",totalDebit:cost/100,
+            totalCredit:cost/100,userId:auth.uid,lines,isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
+          record.acquisition={method:acq.method,boxId:acq.boxId,voucherId:vid,entryId:vid};
+        }
+      }
+      if(legacy){
+        check(assetAcc,"Input");
+        const offsetAcc=await account(data.offsetAccount||"310201",/^31\d+$/,"EQUITY");
+        const entry=company.collection("journal_entries").doc("asset_open_"+id);
+        const description="رصيد افتتاحي لأصل "+record.name;
+        const lines=[
+          {...assetAcc,id:randomUUID(),lineOrder:1,description,debit:cost/100,credit:0,
+            currencyId:null,foreignAmount:0,exchangeRate:1},
+          {...credit,id:randomUUID(),lineOrder:2,description,debit:0,credit:accInit/100,
+            currencyId:null,foreignAmount:0,exchangeRate:1},
+          {...offsetAcc,id:randomUUID(),lineOrder:3,description,debit:0,credit:(cost-accInit)/100,
+            currencyId:null,foreignAmount:0,exchangeRate:1}
+        ].filter(l=>l.debit>0||l.credit>0);
+        tx.create(entry,{id:entry.id,entryNumber:entry.id,entryDate:acqDate,fiscalYear:year,description,
+          referenceType:"ASSET_OPENING",referenceId:id,status:"POSTED",totalDebit:cost/100,
+          totalCredit:cost/100,userId:auth.uid,lines,isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
+        record.openingEntryId=entry.id;
+      }
+      tx.create(ref,record);
+      if(record.acquisition||record.openingEntryId){
+        tx.set(company.collection("sync_beacons").doc("master"),{
+          journalVer:admin.firestore.FieldValue.increment(1),
+          masterVer:admin.firestore.FieldValue.increment(1),
+          ["userTxVer."+auth.uid]:admin.firestore.FieldValue.increment(1),
+          serverUpdatedAt:stamp
+        },{merge:true});
+      }
       return {id};
     }
     check(old,"Missing");
+    if(action==="updateAccounts"){
+      check(old.posted===0,"Posted");
+      const debit=await account(data.expense,/^52\d+$/,"EXPENSE");
+      const credit=await account(data.contra,/^12\d+$/,"ASSET");
+      check(data.contra!=="1201","Account");
+      tx.update(ref,{debit,credit,updatedAt:now});
+      return {id};
+    }
     const {next,date,amount}=preview(old);
     check(next && next===data.month && amount===data.amount,"Refresh","aborted");
     check(date<=now,"Future");
