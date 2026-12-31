@@ -21,3 +21,4 @@ exports.ledgerReview = require("./src/ledgerReviews").ledgerReview;
 exports.revokeEmployeeDevice = require("./src/deviceRequests").revoke;
 exports.partnerOpeningWindow = require("./src/openingWindow").partnerOpeningWindow;
 exports.confirmBankStatement = require("./src/bank").confirmBankStatement;
+exports.expenseSchedule = require("./src/expenseSchedules").expenseSchedule;

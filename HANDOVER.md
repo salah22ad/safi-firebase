@@ -187,3 +187,6 @@
 
 ### 155 — 2027-01-01 — Bind ledger inbox expiry and verify competing decisions
 بعد 4c8bea7 ومع Android c9fce83 أضاف functions/src/ledgerReviews.js مهلة المراجعة القائمة إلى إشعاراتها الجديدة، وطابق المبلغ والرقم صراحة مع نسخة المصدر عند القرار وتجديد الطلب. نجح اختبارا ledgerReviews وdeviceRevoke على محاكي Firestore بما فيهما رفض التغيير والحسم مرة واحدة. لا تغيير قيود أو ترحيل أو مزامنة محلية. يلزم نشر ledgerReview وتحديث التطبيق. لم يُختبر الإنتاج.
+
+### 156 — 2027-01-01 — Coordinate recurring expense reviews across installations
+بعد 6c0d24f ومع Android e75ba64 أضفنا expenseSchedule في functions/index.js وsrc/expenseSchedules.js وتحققنا عبر test/expenseSchedule.test.js على محاكي Firestore من عزل المستخدم ومرساة نهاية الشهر وتنافس جهازين. ينشئ الخادم استحقاقًا للمراجعة ولا يرحّل أي قيد، ويغيّر الدورة عند قراءة الجدول بعد مزامنة سند مطابق. لا ترحيل للجداول المحلية. يلزم نشر الدالة وربط التطبيق، ولم تُختبر الأجهزة الحقيقية.

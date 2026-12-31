@@ -1,0 +1,40 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const admin=require("firebase-admin");
+const {randomUUID}=require("node:crypto");
+test("monthly anchors, tenancy, review claims and synced vouchers",async t=>{
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
+  process.env.GCLOUD_PROJECT="demo-expenses";
+  const {expenseSchedule}=require("../index");
+  const {due}=require("../src/expenseSchedules");
+  t.after(()=>admin.app().delete());
+  const companyId=randomUUID(),c=admin.firestore().collection("companies").doc(companyId);
+  const client=randomUUID(),other=randomUUID();
+  const run=(action,plan,device=client,uid="owner")=>expenseSchedule.run({
+    auth:{uid,token:{companyId}},data:{companyId,client:device,action,plan}});
+  const plan={id:randomUUID(),first:"2024-01-31",interval:1,category:"52",amount:10,
+    currency:"YER",box:"cash",note:"Rent"};
+  assert.equal(due({...plan,index:1}),"2024-02-29");
+  assert.equal(due({...plan,index:2}),"2024-03-31");
+  await assert.rejects(run("create",plan));
+  await c.collection("members").doc("owner").set({role:"owner",isActive:true});
+  await assert.rejects(run("create",{...plan,first:"2024-02-31"}));
+  await run("create",plan);
+  await assert.rejects(run("create",plan));
+  const first=(await run("list")).rows[0];
+  assert.equal(first.ready,true);
+  const race=await Promise.allSettled([client,other].map(device=>run("claim",first,device)));
+  assert.equal(race.filter(r=>r.status==="fulfilled").length,1);
+  await assert.rejects(run("remove",first));
+  assert.equal((await run("list")).rows[0].index,0);
+  const voucher=c.collection("vouchers").doc(first.occurrenceId);
+  await voucher.set({type:"PAYMENT",boxId:"cash",currencyAmount:20});
+  assert.equal((await run("list")).rows[0].index,0);
+  await voucher.update({currencyAmount:10});
+  const next=(await run("list")).rows[0];
+  assert.equal(next.index,1);
+  assert.notEqual(next.occurrenceId,first.occurrenceId);
+  await assert.rejects(run("claim",first));
+  await run("remove",next);
+  assert.equal((await run("list")).rows.length,0);
+});
