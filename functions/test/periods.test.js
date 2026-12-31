@@ -44,4 +44,27 @@ test("company period decision, expiry, isolation and reversal",async t=>{
   await shop.collection("periods").doc("review").update({"pending.expires":1});
   await assert.rejects(run("owner","approve",q.id),{code:"failed-precondition"});
   assert.equal((await run("owner","approve",(await run("owner","reopen")).id)).until,0);
+
+  const daily=(action,day,id)=>api.managePeriod.run({auth:{uid:"owner",token:{companyId}},
+    data:{companyId,action,id,month:day,reason:"test",version:2}});
+  await assert.rejects(daily("close","2024-02-30"),{code:"invalid-argument"});
+  await asset.update({posted:1});
+  await assert.rejects(run("admin","close",null,"2024-02-28"),{code:"invalid-argument"});
+  const one=await daily("close","2024-02-28");
+  await assert.rejects(run("owner","approve",one.id),{code:"failed-precondition"});
+  const firstDay=(await daily("approve","2024-02-28",one.id)).until;
+  assert.equal(firstDay,Date.parse("2024-02-29T00:00:00+03:00"));
+  await assert.rejects(daily("close","2024-03-01"),{code:"failed-precondition"});
+  await assert.rejects(daily("close","2024-02-29"),blocked);
+  await asset.update({posted:2});
+  const second=await daily("close","2024-02-29");
+  await daily("approve","2024-02-29",second.id);
+  await assert.rejects(run("owner","reopen"),{code:"failed-precondition"});
+  const back=await daily("reopen","2024-02-29");
+  assert.equal((await daily("approve","2024-02-29",back.id)).until,firstDay);
+  const monthly=await run("owner","close");
+  await run("owner","approve",monthly.id);
+  assert.equal((await run("owner","approve",(await run("owner","reopen")).id)).until,firstDay);
+  const last=await daily("reopen","2024-02-28");
+  assert.equal((await daily("approve","2024-02-28",last.id)).until,0);
 });

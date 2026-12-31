@@ -8,7 +8,10 @@ const managers = ["owner","admin"];
 
 exports.managePeriod = onCall(async ({auth,data}) => {
   if (!auth) throw new HttpsError("unauthenticated","Sign in");
-  const {companyId,action,month,reason,id} = data || {};
+  const {companyId,action,month:period,reason,id} = data || {};
+  // Old servers reject a full date instead of treating a daily request as a month.
+  const day=typeof period==="string" && period.length===10 ? period : null;
+  const month=day?day.slice(0,7):period;
   if (typeof companyId !== "string" || !companyId || companyId.includes("/") ||
       (auth.token?.companyId && auth.token.companyId !== companyId))
     throw new HttpsError("permission-denied","Invalid company");
@@ -21,7 +24,7 @@ exports.managePeriod = onCall(async ({auth,data}) => {
     const manager = managers.includes(actor?.role);
     if (actor?.isActive !== true || actor.isDeleted || (!manager && actor.role !== "accountant"))
       throw new HttpsError("permission-denied","Active supervisor required");
-    const {until=0,pending=null,first=null} = (await tx.get(state)).data() || {};
+    const {until=0,pending=null,first=null,top=null} = (await tx.get(state)).data() || {};
     const now = Date.now();
     // Re-read in the approval transaction: assets can be added after the request.
     const requireDepreciation=async through=>{
@@ -38,20 +41,31 @@ exports.managePeriod = onCall(async ({auth,data}) => {
     };
     if (action === "close" || action === "reopen") {
       if (pending && pending.expires > now) throw new HttpsError("already-exists","Pending review");
+      const daily=day!==null;
       if (typeof month !== "string" || !/^20\d\d-(0[1-9]|1[0-2])$/.test(month) ||
-          typeof reason !== "string" || !reason.trim() || reason.length > 300)
-        throw new HttpsError("invalid-argument","Month and reason required");
+          typeof reason !== "string" || !reason.trim() || reason.length > 300 ||
+          (daily && (data.version!==2 || typeof day!=="string" || !/^20\d\d-\d\d-\d\d$/.test(day)
+                    || !day.startsWith(month+"-"))))
+        throw new HttpsError("invalid-argument","Period and reason required");
       const [y,m] = month.split("-").map(Number);
-      const end = Date.UTC(y,m,1) - adenOffset;
       const start = Date.UTC(y,m-1,1) - adenOffset;
-      if (end > now || (action === "close" ? until && start !== until : end !== until))
-        throw new HttpsError("failed-precondition","Choose the next completed or last locked month");
-      if(action==="close") await requireDepreciation(month);
+      const monthEnd = Date.UTC(y,m,1) - adenOffset;
+      const dayStart=daily?Date.UTC(y,m-1,Number(day.slice(-2)))-adenOffset:start;
+      if(daily && (dayStart<start || dayStart>=monthEnd))
+        throw new HttpsError("invalid-argument","Invalid calendar date");
+      const end=daily?dayStart+86400000:monthEnd;
+      if(end>now || (action==="close" ?
+          (until && (daily?dayStart!==until:until<start || until>=end)) :
+          (end!==until || (top ? (top.day||null)!==(day||null) : daily))))
+        throw new HttpsError("failed-precondition","Choose the next completed or last locked period");
+      const through=end===monthEnd?month:monthAt(start-1);
+      if(action==="close") await requireDepreciation(through);
       const proposal = {id:randomUUID(),action,month,requester:auth.uid,reason:reason.trim(),
-        at:now,expires:now+86400000,until:action === "close" ? end : first === month ? 0 : start};
+        day:day||null,through,previous:until,previousId:top?.id||null,
+        at:now,expires:now+86400000,until:action === "close" ? end : top ? top.previous : first === month ? 0 : start};
       if (pending) tx.update(state.collection("history").doc(pending.id),{status:"expired"});
       tx.create(state.collection("history").doc(proposal.id),{...proposal,status:"pending"});
-      tx.set(state,{pending:proposal,until,first});
+      tx.set(state,{pending:proposal},{merge:true});
       return {id:proposal.id,until};
     }
     if (!manager) throw new HttpsError("permission-denied","Manager required");
@@ -64,13 +78,28 @@ exports.managePeriod = onCall(async ({auth,data}) => {
         throw new HttpsError("permission-denied","Independent manager required");
       if(pending.action==="reopen" && actor.role!=="owner")
         throw new HttpsError("permission-denied","Owner must approve reopening");
-      if(pending.action==="close") await requireDepreciation(pending.month);
+      if(pending.day && data.version!==2)throw new HttpsError("failed-precondition","Update app to review daily close");
+      if(pending.action==="close") await requireDepreciation(pending.through||pending.month);
     }
     const next = action === "approve" ? pending.until : until;
-    tx.update(state.collection("history").doc(id),{status:action,by:auth.uid,decidedAt:now});
+    let newTop=top;
+    if(action==="approve"){
+      if(pending.action==="close"){
+        newTop={id,day:pending.day||null,previous:until,previousId:top?.id||null};
+      }else{
+        newTop=null;
+        if(top?.previousId){
+          const prior=(await tx.get(state.collection("history").doc(top.previousId))).data();
+          if(prior?.status!=="approve" || prior.action!=="close" || prior.until!==next)
+            throw new HttpsError("failed-precondition","Invalid closure history");
+          newTop={id:prior.id,day:prior.day||null,previous:prior.previous,previousId:prior.previousId||null};
+        }
+      }
+    }
+    tx.update(state.collection("history").doc(id),{status:action,by:auth.uid,decidedAt:now,previous:until});
     tx.set(company.collection("periods").doc("current"),{until:next});
-    tx.set(state,{until:next,first:next ? first || pending.month : null,
-      closedThrough:next ? monthAt(next-1) : null,pending:null});
+    tx.set(state,{until:next,top:newTop,first:next ? first || pending.month : null,
+      closedThrough:next ? newTop?.day || monthAt(next-1) : null,pending:null});
     return {until:next};
   });
 });

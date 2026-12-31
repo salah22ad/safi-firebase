@@ -171,3 +171,6 @@
 
 ### 150 — 2026-12-31 — Extend bilingual product templates with opening inventory
 أضيف المخزن والكمية الافتتاحية في public/templates/products بالعربية والإنجليزية. تطابقت النسخ مع ملفات التطبيق المقروءة في اختبار الاستيراد. لا ترحيل أو تعديل لقواعد المزامنة. التطبيق Import opening inventory alongside new products يسجل الحركة والقيد عند التأكيد. وزع التطبيق أولًا ثم انشر Hosting. لم يختبر التنزيل من الإنتاج. السابقة 7a50504.
+
+### 151 — 2026-12-31 — Preserve period boundaries across daily and monthly approvals
+كان الإقفال شهريًا. أضيف إلى periods.js إقفال يومي واستعادة الحد السابق مع فحص إهلاك آخر الشهر. نجح اختبار periods.test.js بالمحاكي قبل دمج تحديث الأصول، ولم يختبر الإنتاج. لا قيود جديدة. انشر managePeriod مع تطبيق Review daily and monthly period locks. السابقة cc81b80.
