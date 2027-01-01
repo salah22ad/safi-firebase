@@ -22,3 +22,4 @@ exports.revokeEmployeeDevice = require("./src/deviceRequests").revoke;
 exports.partnerOpeningWindow = require("./src/openingWindow").partnerOpeningWindow;
 exports.confirmBankStatement = require("./src/bank").confirmBankStatement;
 exports.expenseSchedule = require("./src/expenseSchedules").expenseSchedule;
+exports.transferStock = require("./src/warehouseTransfer").transferStock;

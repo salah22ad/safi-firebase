@@ -190,3 +190,6 @@
 
 ### 156 — 2027-01-01 — Coordinate recurring expense reviews across installations
 بعد 6c0d24f ومع Android e75ba64 أضفنا expenseSchedule في functions/index.js وsrc/expenseSchedules.js وتحققنا عبر test/expenseSchedule.test.js على محاكي Firestore من عزل المستخدم ومرساة نهاية الشهر وتنافس جهازين. ينشئ الخادم استحقاقًا للمراجعة ولا يرحّل أي قيد، ويغيّر الدورة عند قراءة الجدول بعد مزامنة سند مطابق. لا ترحيل للجداول المحلية. يلزم نشر الدالة وربط التطبيق، ولم تُختبر الأجهزة الحقيقية.
+
+### 157 — 2027-01-01 — Move warehouse stock in a single transaction
+بعد 795900d وبالتنسيق مع Android 180 بعد a83d774 أضيفت transferStock في functions/index.js وsrc/warehouseTransfer.js. يتحقق الخادم من العضوية وصلاحية المخزون والفترة والمخزنين ضمن الفرع ومطابقة الرصيد بالحركات. يحفظ رقم الطلب وحركتين متقابلتين لكل دفعة ويحدّث أرصدة الصنف وإشارة المزامنة معًا دون قيد أرباح أو تعديل متوسط التكلفة. نجح test/transferStock.test.js على المحاكي بما يشمل التنافس والإعادة والعزل والتوازن. لا ترحيل. يتطلب نشر transferStock وتحديث التطبيق واختبار جهازين قبل التعميم، ولم تُختبر أحجام حركات الإنتاج الكبيرة.
