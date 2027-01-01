@@ -145,6 +145,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
           totalCredit:cost/100,userId:auth.uid,lines,isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
         record.openingEntryId=entry.id;
       }
+      tx.set(company.collection("sync_beacons").doc("master"),{assetsRevision:require("node:crypto").randomUUID()},{merge:true});
       tx.create(ref,record);
       if(record.acquisition||record.openingEntryId){
         tx.set(company.collection("sync_beacons").doc("master"),{
@@ -229,6 +230,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
         referenceType:voucherId?"RECEIPT":"ASSET_DISPOSAL",referenceId:voucherId||id,
         status:"POSTED",totalDebit,totalCredit,userId:auth.uid,lines,
         isDeleted:false,clientUpdatedAt:now,serverUpdatedAt:stamp});
+      tx.set(company.collection("sync_beacons").doc("master"),{assetsRevision:require("node:crypto").randomUUID()},{merge:true});
       tx.update(ref,{disposed:{method,date:when,proceeds,book,gain,loss,
         boxId:data.boxId||null,partnerId:data.partnerId||null,entryId,by:auth.uid,at:now}});
       tx.set(company.collection("sync_beacons").doc("master"),{
@@ -243,6 +245,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
       const debit=await account(data.expense,/^52\d+$/,"EXPENSE","DEBIT");
       const credit=await account(data.contra,/^12\d+$/,"ASSET","CREDIT");
       check(data.contra!=="1201" && data.contra!==old.asset?.accountCode,"Account");
+      tx.set(company.collection("sync_beacons").doc("master"),{assetsRevision:require("node:crypto").randomUUID()},{merge:true});
       tx.update(ref,{debit,credit,updatedAt:now});
       return {id};
     }
@@ -259,6 +262,7 @@ exports.manageAssets=onCall(async ({auth,data})=>{
     const lines=[debit,credit].map((a,i)=>({...a,id:randomUUID(),lineOrder:i+1,description,
       debit:i?0:amount/100,credit:i?amount/100:0,currencyId:null,foreignAmount:0,exchangeRate:1}));
     const stamp=admin.firestore.FieldValue.serverTimestamp();
+    tx.set(company.collection("sync_beacons").doc("master"),{assetsRevision:require("node:crypto").randomUUID()},{merge:true});
     tx.update(ref,{posted:old.posted+1,accumulated:old.accumulated+amount});
     tx.create(entry,{id:entry.id,entryNumber:entry.id,entryDate:date,fiscalYear,description,
       referenceType:"ASSET_DEPRECIATION",referenceId:id,status:"POSTED",totalDebit:amount/100,

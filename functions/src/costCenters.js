@@ -77,6 +77,7 @@ exports.costCenters=onCall(async ({auth,data})=>{
     check(typeof reason==="string" && reason.length<=180);
     const actorName=String(actor.fullName || actor.displayName || actor.name || auth.uid).slice(0,120);
     const next={version:version+1,parts:clean,actor:auth.uid,actorName,reason:reason.trim(),updatedAt:Date.now(),entryId};
+    tx.set(company.collection("sync_beacons").doc("master"),{centersRevision:require("node:crypto").randomUUID()},{merge:true});
     tx.set(ref,next);
     tx.create(ref.collection("history").doc(String(next.version)),{...next,before:old?.parts||[]});
     return {key,version:next.version};

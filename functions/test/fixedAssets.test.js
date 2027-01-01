@@ -29,11 +29,16 @@ test("fixed asset approval, rounding, tenant and fiscal locks",async t=>{
   const first=async ()=>(await run("list",{},"a")).rows[0];
   assert.equal((await first()).amount,1000000);
   await run("register",{...asset,id:"a",cost:101,residual:1,life:3});
+  const revision=async()=>(await admin.firestore().doc("companies/"+companyId+"/sync_beacons/master").get()).get("assetsRevision");
+  const registered=await revision();
+  assert.ok(registered);
   const post=()=>run("post",{id:"a",month:"2022-12",amount:33});
   await put("fiscal_years/2022",{status:"CLOSED"});
   await assert.rejects(post(),/Closed period/);
+  assert.equal(await revision(),registered);
   await put("fiscal_years/2022",{status:"OPEN"});
   const result=await Promise.allSettled([post(),post()]);
+  assert.notEqual(await revision(),registered);
   assert.equal(result.filter(x=>x.status==="fulfilled").length,1);
   await run("post",{id:"a",month:"2023-01",amount:34});
   await run("post",{id:"a",month:"2023-02",amount:33});

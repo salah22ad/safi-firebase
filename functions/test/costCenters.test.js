@@ -23,12 +23,17 @@ test("cost allocation isolation, grouped costs, competing edits, audit and perio
   const race=await Promise.allSettled([call(),call({entryId:"cost"})]);
   assert.equal(race.filter(r=>r.status==="fulfilled").length,1);
   assert.equal(race.find(r=>r.status==="rejected").reason.code,"aborted");
+  const revision=async()=>(await c.collection("sync_beacons").doc("master").get()).get("centersRevision");
+  const firstRevision=await revision();
+  assert.ok(firstRevision);
   const result=await call({action:"read",keys:["inv_i","je_missing"]});
   assert.deepEqual(result.rows,[{key:"inv_i",parts,version:1}]);
   await c.collection("periods").doc("current").set({until:175});
   await assert.rejects(call({version:1,parts:[]}),{code:"failed-precondition"});
   await c.collection("periods").doc("current").set({until:0});
+  assert.equal(await revision(),firstRevision);
   await call({version:1,parts:[],reason:"Correction"});
+  assert.notEqual(await revision(),firstRevision);
   const history={action:"history",key:"inv_i"};
   await assert.rejects(call(history,"staff"),{code:"permission-denied"});
   const audit=await call(history);
