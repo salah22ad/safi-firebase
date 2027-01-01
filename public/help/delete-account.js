@@ -1,0 +1,84 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const lang = (new URLSearchParams(location.search).get('lang') || navigator.language).startsWith('ar') ? 'ar' : 'en';
+const t = (ar,en) => lang === 'ar' ? ar : en;
+document.documentElement.lang = lang;
+document.documentElement.dir = t('rtl','ltr');
+if (lang === 'en') document.querySelectorAll('[data-en]').forEach(el => el.textContent = el.dataset.en);
+document.querySelectorAll('footer a').forEach(a => a.search = '?lang='+lang);
+let auth,call,rows=[],busy=false;
+const selected = () => rows[$('business').selectedIndex];
+function render() {
+  const row = selected();
+  $('name').value = '';
+  $('business').hidden = !row;
+  $('request').hidden = !row || !!row.requestId;
+  $('cancel').hidden = !row?.canCancel;
+  $('state').textContent = !row ? t('لم نجد منشأة بملكية نشطة. تواصل مع الدعم.','No active ownership found. Contact support.') :
+    !row.requestId ? '' : row.canCancel ?
+    t('طلب مسجّل. آخر موعد للإلغاء ','Requested. Cancel before ') + new Date(row.due).toLocaleString(lang) :
+    t('انتهت المهلة. الطلب بانتظار مراجعة الدعم.','Cancellation closed. Awaiting support review.');
+}
+async function refresh(id) {
+  rows = (await call({action:'list'})).data;
+  $('business').replaceChildren(...rows.map(r=>new Option(r.name+' · '+r.id,r.id)));
+  if (rows.some(r=>r.id===id)) $('business').value=id;
+  render();
+  $('login').hidden=true;
+  $('panel').hidden=false;
+}
+async function run(task) {
+  if (busy) return;
+  busy=true;
+  const disable = value => document.querySelectorAll('input,button,select').forEach(el=>el.disabled=value);
+  disable(true);
+  $('msg').textContent=t('يرجى الانتظار…','Please wait…');
+  try {
+    $('msg').textContent=await task() || '';
+  } catch(e) {
+    $('msg').textContent=e.code==='functions/invalid-argument' ? t('تحقق من اسم المنشأة.','Check the business name.') :
+      t('تعذر إتمام العملية. سجّل الدخول مجددًا للتحقق من الحالة أو راسل الدعم.','Unable to complete. Sign in again to check status or contact support.');
+    if (auth?.currentUser && $('panel').hidden) await auth.signOut();
+  } finally {
+    $('pass').value='';
+    busy=false;
+    disable(false);
+  }
+}
+$('business').onchange=render;
+$('exit').onclick=()=>location.reload();
+$('google').onclick=()=>run(async()=>{
+  await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  await refresh();
+});
+$('login').onsubmit=e=>{
+  e.preventDefault();
+  run(async()=>{
+    await auth.signInWithEmailAndPassword($('email').value.trim(),$('pass').value);
+    await refresh();
+  });
+};
+$('request').onsubmit=e=>{
+  e.preventDefault();
+  const row=selected();
+  if (!row || row.requestId || !confirm(t('إرسال طلب حذف الحساب والمنشأة؟','Request account and business deletion?'))) return;
+  run(async()=>{
+    await call({action:'request',companyId:row.id,confirmation:$('name').value,confirm:true});
+    await refresh(row.id);
+  });
+};
+$('cancel').onclick=()=>run(async()=>{
+  const row=selected();
+  await call({action:'cancel',companyId:row.id,requestId:row.requestId});
+  await refresh(row.id);
+  return t('تم إلغاء الطلب.','Request cancelled.');
+});
+run(async()=>{
+  const config=await (await fetch('/__/firebase/init.json')).json();
+  if(config.projectId!=='safi-hpp') throw Error();
+  const app=firebase.initializeApp(config,'deletion');
+  auth=app.auth();
+  await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  call=app.functions('us-central1').httpsCallable('requestCompanyDeletion');
+  $('login').hidden=false;
+});

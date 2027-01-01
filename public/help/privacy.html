@@ -118,7 +118,7 @@
 
     <section id="info-collection" class="policy-card">
         <h2><i class="fas fa-database"></i> <span data-translate="s1_title">Data We Process</span></h2>
-        <p data-translate="s1_p1">We collect only the minimum data needed to run accounting, licensing, device security, and multi-branch cloud sync in Safi Pro:</p>
+        <p data-translate="s1_p1">We collect only the minimum data needed to run accounting, licensing, device security, and cloud sync in Safi Pro:</p>
         <ul>
             <li data-translate="s1_li1">Account Information: Email address, display name, and user identifier (UID) via Firebase Authentication (Google Sign-In or Email/Password).</li>
             <li data-translate="s1_li2">Business & Accounting Records: Invoices, purchases, inventory items, lots/expiry dates, customers, suppliers, cashboxes, currencies, journal entries, and HR records entered inside your company workspace.</li>
@@ -134,7 +134,7 @@
         <ul>
             <li data-translate="s2_li1">Your primary operational database is stored locally on your device using Room (SQLite) so you retain instant offline access.</li>
             <li data-translate="s2_li2">When cloud sync is enabled, changes are synchronized securely with Google Firebase (Cloud Firestore, Cloud Functions, and Storage) isolated strictly to your company ID.</li>
-            <li data-translate="s2_li3">Generated PDF/Excel reports and local backups are saved directly to storage locations you choose.</li>
+            <li data-translate="s2_li3">Generated PDF/Excel reports are saved directly to storage locations you choose.</li>
         </ul>
     </section>
 
@@ -144,7 +144,7 @@
             <li data-translate="s3_li1">Internet & Network State: Required for cloud sync, license verification, and receiving announcements.</li>
             <li data-translate="s3_li2">Camera: Used solely to scan product barcodes or QR codes during sales, purchases, and inventory checks.</li>
             <li data-translate="s3_li3">Bluetooth (BLUETOOTH_CONNECT): Requested only when printing receipts on compatible thermal printers (58mm/80mm).</li>
-            <li data-translate="s3_li4">Notifications & Storage Picker: For due installment reminders and importing/exporting Excel price lists, PDFs, and backups.</li>
+            <li data-translate="s3_li4">Notifications & Storage Picker: For due installment reminders and importing/exporting Excel price lists, and PDFs.</li>
         </ul>
     </section>
 
@@ -158,7 +158,7 @@
 
     <section id="user-rights" class="policy-card">
         <h2><i class="fas fa-user-check"></i> <span data-translate="s5_title">Owner Rights & Account Deletion</span></h2>
-        <p data-translate="s5_p1">Only the authorized Company Owner may initiate permanent account and company deletion. Submitting a deletion request starts a 30-day (1-month) grace period, after which the company record, user profiles, and all linked Firebase Auth accounts (owner and company users) are permanently removed.</p>
+        <p data-translate="s5_p1">Owners may request account and business deletion and cancel here within 30 days. We store the owner, business and request identifiers, status and timestamps to process the request. After the deadline, support reviews ownership before removing cloud records, files, memberships and the unshared owner login. Other businesses and shared logins remain. Legally required records may remain for the statutory period. Clear local data and exports separately. Employees can request personal deletion via support.</p>
         <div class="contact-grid">
             <a href="delete-account.html" class="contact-chip">
                 <i class="fas fa-user-times" style="color:#EF4444"></i>
@@ -196,7 +196,7 @@
             privacy_description: "This policy explains how Safi Pro (com.hpp.safi.accounting) collects, stores, synchronizes, and protects your account and accounting data.",
             last_updated: "Last updated: January 2027", toc_title: "Table of Contents",
             toc_item1: "Data We Process", toc_item2: "Offline-First & Cloud Sync", toc_item3: "App Permissions", toc_item4: "Security & Retention", toc_item5: "Owner Rights & Deletion", toc_item6: "Contact Us",
-            s1_title: "Data We Process", s1_p1: "We collect only the minimum data needed to run accounting, licensing, device security, and multi-branch cloud sync in Safi Pro:",
+            s1_title: "Data We Process", s1_p1: "We collect only the minimum data needed to run accounting, licensing, device security, and cloud sync in Safi Pro:",
             s1_li1: "Account Information: Email address, display name, and user identifier (UID) via Firebase Authentication (Google Sign-In or Email/Password).",
             s1_li2: "Business & Accounting Records: Invoices, purchases, inventory items, lots/expiry dates, customers, suppliers, cashboxes, currencies, journal entries, and HR records entered inside your company workspace.",
             s1_li3: "Authorized Devices & Notifications: Device metadata and FCM token to enforce device limits and send critical alerts (such as due installment reminders).",
@@ -205,17 +205,17 @@
             s2_title: "Offline-First & Cloud Synchronization", s2_p1: "Safi Pro is built to work reliably with or without an internet connection:",
             s2_li1: "Your primary operational database is stored locally on your device using Room (SQLite) so you retain instant offline access.",
             s2_li2: "When cloud sync is enabled, changes are synchronized securely with Google Firebase (Cloud Firestore, Cloud Functions, and Storage) isolated strictly to your company ID.",
-            s2_li3: "Generated PDF/Excel reports and local backups are saved directly to storage locations you choose.",
+            s2_li3: "Generated PDF/Excel reports are saved directly to storage locations you choose.",
             s3_title: "App Permissions",
             s3_li1: "Internet & Network State: Required for cloud sync, license verification, and receiving announcements.",
             s3_li2: "Camera: Used solely to scan product barcodes or QR codes during sales, purchases, and inventory checks.",
             s3_li3: "Bluetooth (BLUETOOTH_CONNECT): Requested only when printing receipts on compatible thermal printers (58mm/80mm).",
-            s3_li4: "Notifications & Storage Picker: For due installment reminders and importing/exporting Excel price lists, PDFs, and backups.",
+            s3_li4: "Notifications & Storage Picker: For due installment reminders and importing/exporting Excel price lists, and PDFs.",
             s4_title: "Security & Children's Privacy",
             s4_li1: "All network communications with Firebase and Google Play are encrypted using TLS/HTTPS and enforced by strict role-based Security Rules.",
             s4_li2: "Safi Pro is designed for businesses, accountants, and adults; it is not intended for children under 13.",
             s5_title: "Owner Rights & Account Deletion",
-            s5_p1: "Only the authorized Company Owner may initiate permanent account and company deletion. Submitting a deletion request starts a 30-day (1-month) grace period, after which the company record, user profiles, and all linked Firebase Auth accounts (owner and company users) are permanently removed.",
+            s5_p1: "Owners may request account and business deletion and cancel here within 30 days. We store the owner, business and request identifiers, status and timestamps to process the request. After the deadline, support reviews ownership before removing cloud records, files, memberships and the unshared owner login. Other businesses and shared logins remain. Legally required records may remain for the statutory period. Clear local data and exports separately. Employees can request personal deletion via support.",
             s6_title: "Contact Us", s6_p1: "For any privacy inquiries or support requests, contact Haddad Inc.:",
             footer: "All rights reserved © 2027 Haddad Inc. — Safi Pro"
         },
@@ -234,17 +234,17 @@
             s2_title: "العمل دون إنترنت والمزامنة السحابية", s2_p1: "صُمم صافي برو للعمل بكفاءة سواء توفر الإنترنت أم لا:",
             s2_li1: "تُحفظ قاعدة البيانات التشغيلية الأساسية محلياً على جهازك باستخدام Room (SQLite) لضمان استمرارية العمل دون إنترنت.",
             s2_li2: "عند تفعيل المزامنة السحابية، تُزامن البيانات بشكل مشفر مع خدمات Google Firebase (Cloud Firestore وCloud Functions وStorage) ومعزولة تماماً بمعرّف منشأتك.",
-            s2_li3: "تقارير PDF/Excel والنسخ الاحتياطية المحلية تُحفظ مباشرة في المسار الذي تختاره على جهازك.",
+            s2_li3: "تقارير PDF/Excel تُحفظ مباشرة في المسار الذي تختاره على جهازك.",
             s3_title: "أذونات التطبيق",
             s3_li1: "الإنترنت وحالة الشبكة: للمزامنة السحابية والتحقق من الترخيص واستلام التعميمات.",
             s3_li2: "الكاميرا: تُستخدم فقط لمسح الباركود أو رموز QR أثناء البيع والشراء والجرد.",
             s3_li3: "البلوتوث (BLUETOOTH_CONNECT): يُطلب فقط عند الطباعة عبر طابعات الإيصالات الحرارية (58mm/80mm).",
-            s3_li4: "الإشعارات ومنتقي الملفات: لتنبيهات الأقساط المستحقة واستيراد/تصدير قوائم أسعار Excel والنسخ الاحتياطية وملفات PDF.",
+            s3_li4: "الإشعارات ومنتقي الملفات: لتنبيهات الأقساط المستحقة واستيراد/تصدير قوائم أسعار Excel وملفات PDF.",
             s4_title: "الأمان وخصوصية الأطفال",
             s4_li1: "جميع الاتصالات مع Firebase وGoogle Play مشفّرة عبر TLS/HTTPS وتخضع لقواعد صلاحيات صارمة حسب الدور والمنشأة.",
             s4_li2: "التطبيق موجه للمنشآت والمحاسبين والبالغين ولا يستهدف الأطفال دون 13 عاماً.",
             s5_title: "حقوق المالك وحذف الحساب",
-            s5_p1: "يُخوَّل مالك المنشأة فقط بطلب حذف الحساب والمنشأة. عند تقديم الطلب تبدأ مهلة سماح مدتها شهر واحد (30 يوماً)، وإذا انقضت المهلة دون إلغاء يتم حذف المستخدم من مجموعة المستخدمين وحذف المنشأة وحذف حساب المالك وجميع مستخدمي المنشأة من Firebase Auth نهائياً.",
+            s5_p1: "يمكن للمالك طلب حذف الحساب والمنشأة والإلغاء خلال 30 يومًا. نحتفظ بمعرفات المالك والمنشأة والطلب وحالته وتوقيته لمعالجته. بعد المهلة يراجع الدعم الملكية قبل حذف السجلات والملفات السحابية والعضويات وحساب المالك غير المشترك. تبقى المنشآت الأخرى والحسابات المشتركة وما يلزم قانونًا للمدة المفروضة. امسح البيانات المحلية والصادرات بصورة مستقلة. يستطيع الموظف طلب حذف حسابه الشخصي عبر الدعم.",
             s6_title: "التواصل معنا", s6_p1: "لأي استفسار حول الخصوصية أو الدعم الفني، تواصل مع Haddad Inc.:",
             footer: "جميع الحقوق محفوظة © 2027 Haddad Inc. — صافي برو"
         }
