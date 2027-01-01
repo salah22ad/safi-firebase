@@ -1,11 +1,44 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const lang = (new URLSearchParams(location.search).get('lang') || navigator.language).startsWith('ar') ? 'ar' : 'en';
+function saved(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function save(key,value) {
+  try { localStorage.setItem(key,value); } catch {}
+}
+const lang = (new URLSearchParams(location.search).get('lang') || saved("safi_lang") || navigator.language).startsWith('ar') ? 'ar' : 'en';
 const t = (ar,en) => lang === 'ar' ? ar : en;
 document.documentElement.lang = lang;
 document.documentElement.dir = t('rtl','ltr');
 if (lang === 'en') document.querySelectorAll('[data-en]').forEach(el => el.textContent = el.dataset.en);
 document.querySelectorAll('footer a').forEach(a => a.search = '?lang='+lang);
+document.title=t('حذف الحساب والمنشأة','Delete Account & Company')+' | Safi Pro';
+$('currentLangLabel').textContent=t('العربية','English');
+save('safi_lang',lang);
+for (const link of document.querySelectorAll('.lang-option')) link.hash=location.hash;
+$('langBtn').onclick=()=> $('langMenu').classList.toggle('show');
+document.addEventListener('click',e=>{
+  if (!$('langBtn').contains(e.target)) $('langMenu').classList.remove('show');
+});
+function theme(dark) {
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('themeBtn').firstElementChild.className=dark?'fas fa-sun':'fas fa-moon';
+  $('themeBtn').ariaLabel=t('تبديل المظهر','Switch theme');
+}
+theme(saved('safi_theme') ? saved('safi_theme')==='dark' : matchMedia('(prefers-color-scheme:dark)').matches);
+$('themeBtn').onclick=()=>{
+  theme(document.documentElement.dataset.theme!=='dark');
+  save('safi_theme',document.documentElement.dataset.theme);
+};
+function emailMode(show) {
+  $('providersBox').hidden=show;
+  $('emailLoginForm').hidden=!show;
+  $('msg').textContent='';
+  if (!show) $('emailLoginForm').reset();
+  $(show?'email':'emailLoginBtn').focus();
+}
+$('emailLoginBtn').onclick=()=>emailMode(true);
+$('backProvidersBtn').onclick=()=>emailMode(false);
 let auth,call,rows=[],busy=false;
 const selected = () => rows[$('business').selectedIndex];
 function render() {
@@ -52,7 +85,7 @@ $('google').onclick=()=>run(async()=>{
   await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
   await refresh();
 });
-$('login').onsubmit=e=>{
+$('emailLoginForm').onsubmit=e=>{
   e.preventDefault();
   run(async()=>{
     await auth.signInWithEmailAndPassword($('email').value.trim(),$('pass').value);

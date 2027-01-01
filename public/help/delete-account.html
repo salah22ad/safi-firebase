@@ -1,52 +1,222 @@
-<!doctype html>
-<html lang="ar" dir="rtl"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>حذف الحساب | Safi Pro · Delete account</title>
-<style>
-:root{color-scheme:light dark;--green:#006951;--paper:white;--bg:#f0f6f4;--line:#d2e1dd;--danger:#a12625}
-@media(prefers-color-scheme:dark){:root{--green:#6ce2bd;--bg:#101916;--paper:#192722;--line:#375349;--danger:#ffaaa2}}
-body{max-width:660px;margin:auto;padding:20px;background:var(--bg);font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}
-header,footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap}header b{margin-inline-end:auto}
-a,h2,b{color:var(--green)}img{border-radius:12px}
-section{background:var(--paper);padding:clamp(14px,4vw,28px);border:1px solid var(--line);border-radius:22px;margin:18px 0}
-h1{font-size:1.6rem;margin-bottom:0}h2{font-size:1.15rem;margin:0}
-button,input,select{width:100%;box-sizing:border-box;padding:11px;margin:5px 0 12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:var(--paper)}
-button{background:#006951;color:white;cursor:pointer;font-weight:bold}button:disabled{opacity:.55}#remove,#now{background:#a12625}#msg{color:var(--danger)}[hidden],html[lang=en] [lang=ar],html[lang=ar] [lang=en]{display:none}
-</style></head><body>
-<header><img src="/images/app_icon.png" width="44" height="44" alt=""><b>Safi Pro</b><a href="?lang=en" lang="ar">English</a><a href="?lang=ar" lang="en">العربية</a></header>
-<main>
-<div lang="ar"><h1>طلب حذف حساب صافي برو</h1>
-<p>اختر منشأة واحدة في كل طلب. صدّر تقاريرك اللازمة أولًا. يمكنك إلغاء الطلب من هنا خلال 30 يومًا، ويظل الحساب متاحًا خلال المهلة.</p>
-<details open><summary>ماذا يُحذف؟</summary>بعد 30 يومًا يبدأ الحذف تلقائيًا، أو فور تأكيد «حذف الآن» دون مهلة أو إمكانية تراجع. يشمل الحذف بيانات المنشأة السحابية، بما فيها الفواتير والقيود والمخزون وملفاتها وعضويات الفريق. يُحذف حساب المالك إذا لم يرتبط بمنشأة أخرى. تبقى الحسابات المشتركة وبيانات المنشآت الأخرى. قد تُحفظ السجلات الملزمة قانونًا للمدة المفروضة فقط. امسح بيانات التطبيق والنسخ المصدرة على أجهزتك بنفسك بعد حفظ ما تحتاجه.</details></div>
-<div lang="en"><h1>Request Safi Pro account deletion</h1>
-<p>Submit one request per business. Export the reports you need first. Access continues during the 30 days you have to cancel here.</p>
-<details open><summary>What is deleted?</summary>Deletion starts automatically after 30 days or immediately if you confirm Delete now. This is irreversible. It removes cloud invoices, journals, stock, files and team memberships for this business. The owner login is deleted if no other business uses it. Shared accounts and other businesses remain intact. Legally required records may be kept for the required period only. Clear local app data and exported files on your devices after saving what you need.</details></div>
-<section>
-<form id="login" hidden>
-<h2 data-en="Sign in as owner">تسجيل الدخول بحساب المالك</h2>
-<button type="button" id="google" data-en="Continue with Google">المتابعة باستخدام Google</button>
-<label data-en="Email" for="email">البريد الإلكتروني</label><input id="email" dir="ltr" type="email" required autocomplete="username">
-<label data-en="Password" for="pass">كلمة المرور</label><input id="pass" type="password" required autocomplete="current-password">
-<button data-en="Sign in with email">دخول بالبريد الإلكتروني</button></form>
-<div id="panel" hidden>
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+    <meta name="referrer" content="no-referrer">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete Account | Safi Pro</title>
+    <link rel="icon" href="/images/app_icon.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        :root {
+            --primary: #059669; --danger: #DC2626; --teal: #0D9488;
+            --warn-bg: #FFFBEB; --warn-border: #F59E0B; --warn-text: #92400E;
+            --bg: #F4FBF7; --surface: #FFFFFF; --surface-alt: #ECF7F2;
+            --text: #0A1F16; --text-muted: #456355; --border: #D1E7DC;
+            --shadow: 0 10px 30px rgba(5, 46, 22, 0.08);
+        }
+        [data-theme="dark"] {
+            --primary: #34D399; --danger: #EF4444; --teal: #14B8A6;
+            --warn-bg: rgba(245, 158, 11, 0.12); --warn-border: rgba(245, 158, 11, 0.45); --warn-text: #FCD34D;
+            --bg: #06120D; --surface: #0C1F17; --surface-alt: #132C21;
+            --text: #F0FDF4; --text-muted: #93B5A4; --border: #1E3F31;
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+        body { font-family: 'Cairo', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; min-height: 100vh; }
+        .container { max-width: 820px; margin: 0 auto; padding: 0 20px 44px; }
+
+        .navbar { position: sticky; top: 0; z-index: 1000; background: rgba(244,251,247,0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); margin-bottom: 26px; }
+        [data-theme="dark"] .navbar { background: rgba(6,18,13,0.88); }
+        .nav-inner { max-width: 820px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 10px; }
+        .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 1.08rem; }
+        .brand img { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); }
+        .nav-actions { display: flex; align-items: center; gap: 8px; position: relative; }
+        .icon-btn { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); height: 38px; padding: 0 13px; border-radius: 10px; cursor: pointer; font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+        .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+        .lang-menu { display: none; position: absolute; top: 44px; inset-inline-end: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; min-width: 155px; box-shadow: var(--shadow); overflow: hidden; z-index: 2000; }
+        .lang-menu.show { display: block; }
+        .lang-option { padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 0.9rem; border-bottom: 1px solid var(--border); }
+        .lang-option:last-child { border-bottom: none; }
+        .lang-option:hover { background: var(--surface-alt); color: var(--primary); }
+
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 30px; box-shadow: var(--shadow); }
+        h1 { color: var(--danger); text-align: center; font-size: clamp(1.5rem, 3vw, 1.95rem); font-weight: 900; margin-bottom: 8px; }
+        .subtitle { text-align: center; color: var(--text-muted); font-size: 0.96rem; margin-bottom: 22px; }
+
+        .owner-badge { display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(52, 211, 153, 0.12); color: var(--primary); border: 1px solid var(--border); border-radius: 50px; padding: 6px 16px; width: fit-content; margin: 0 auto 14px; font-size: 0.86rem; font-weight: 800; }
+
+        .step { display: flex; align-items: flex-start; gap: 14px; background: var(--surface-alt); border: 1px solid var(--border); padding: 18px; border-radius: 16px; margin-bottom: 16px; }
+        .step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #052E16; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
+        .step-content { flex: 1; }
+        .step-content p { margin-bottom: 8px; }
+        .step-content ul { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
+        .step-content li { position: relative; padding-inline-start: 24px; color: var(--text-muted); font-size: 0.95rem; }
+        .step-content li::before { content: "\f058"; font-family: "Font Awesome 6 Free"; font-weight: 900; position: absolute; inset-inline-start: 0; color: var(--danger); }
+
+        .grace-box { background: rgba(16, 185, 129, 0.11); border: 1px solid rgba(16, 185, 129, 0.35); border-inline-start: 4px solid var(--primary); padding: 16px 18px; border-radius: 12px; margin: 16px 0; display: flex; align-items: flex-start; gap: 12px; }
+        .grace-box i { color: var(--primary); font-size: 1.35rem; margin-top: 3px; flex-shrink: 0; }
+
+        .note-box { background: rgba(52, 211, 153, 0.08); border-inline-start: 4px solid var(--primary); padding: 12px 15px; border-radius: 10px; margin: 12px 0; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+        .warning { background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 14px; padding: 18px; margin: 18px 0; color: var(--warn-text); display: flex; align-items: flex-start; gap: 14px; }
+        .warning i { font-size: 1.45rem; flex-shrink: 0; margin-top: 3px; }
+        .warning-danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #FCA5A5; }
+        [data-theme="light"] .warning-danger { color: #991B1B; }
+
+        .providers { display: grid; gap: 12px; margin-top: 14px; }
+        .btn { padding: 13px 22px; border-radius: 12px; border: 1px solid var(--border); font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 0.96rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-primary { background: var(--primary); color: #052E16; border-color: var(--primary); }
+        .btn-danger { background: #DC2626; color: #FFFFFF; border-color: #DC2626; }
+        .btn-danger:hover { background: #B91C1C; }
+        .btn-outline { background: var(--surface); color: var(--text); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .actions-row { display: flex; gap: 12px; justify-content: center; margin-top: 20px; }
+        .actions-row .btn { flex: 1; }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.92rem; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 0.95rem; }
+
+        .reason-box { background: var(--surface-alt); border: 1px solid var(--border); padding: 18px; border-radius: 16px; margin: 18px 0; }
+        .reason-box h3 { font-size: 1.05rem; margin-bottom: 4px; }
+        .reason-box p { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px; }
+        .reason-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .reason-opt { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); text-align: center; cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+        .reason-opt:hover { border-color: var(--primary); }
+        .reason-opt.selected { background: var(--primary); color: #052E16; border-color: var(--primary); }
+
+        .progress-bar { height: 7px; background: var(--surface-alt); border-radius: 50px; overflow: hidden; margin: 18px 0; display: none; }
+        .progress-inner { height: 100%; width: 0%; background: linear-gradient(90deg, #10B981, #14B8A6); transition: width 0.4s ease; }
+
+        .status { padding: 14px 16px; border-radius: 12px; margin-top: 16px; font-weight: 700; display: none; }
+        .status.info { display: block; background: rgba(52,211,153,0.14); color: var(--primary); }
+        .status.success { display: block; background: rgba(16,185,129,0.16); color: #10B981; }
+        .status.error { display: block; background: rgba(239,68,68,0.16); color: var(--danger); }
+
+        .final-box { text-align: center; padding: 24px 12px; }
+        .final-box i.fa-calendar-check { font-size: 3.4rem; color: var(--primary); margin-bottom: 14px; }
+        .android-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-top: 20px; text-align: start; }
+        .android-box h3 { font-size: 1rem; color: var(--primary); margin-bottom: 8px; }
+        .android-box ul { list-style: none; display: grid; gap: 8px; margin-top: 8px; }
+        .android-box li { position: relative; padding-inline-start: 22px; color: var(--text-muted); font-size: 0.92rem; }
+        .android-box li::before { content: "\f105"; font-family: "Font Awesome 6 Free"; font-weight: 900; position: absolute; inset-inline-start: 4px; color: var(--teal); }
+
+        .hidden { display: none !important; }
+        .footer { text-align: center; margin-top: 26px; color: var(--text-muted); font-size: 0.88rem; }
+        .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
+        .footer-links a { color: var(--text-muted); text-decoration: none; font-weight: 700; }
+        .footer-links a:hover { color: var(--primary); }
+
+        @media (max-width: 640px) {
+            .card { padding: 20px; }
+            .actions-row { flex-direction: column; }
+            .step { flex-direction: column; }
+            .brand span { display: none; }
+        }
+        [hidden],html[lang=en] [lang=ar],html[lang=ar] [lang=en]{display:none!important}
+        .step-content{width:100%;min-width:0}
+        .lang-option{display:block;text-decoration:none;color:inherit}
+        #panel button,#panel input,select{width:100%;margin-block:8px}
+        select{border:1px solid var(--border);font:inherit;color:inherit;background:var(--surface);border-radius:12px;padding:10px}
+        summary{cursor:pointer;font-weight:800}
+        #msg:not(:empty){padding:12px;color:var(--text);background:var(--surface-alt);border-radius:12px}
+        .support{margin-top:20px;color:var(--text-muted);font-size:.92rem}
+        .support a{color:var(--primary)}
+        .card{overflow-wrap:anywhere}
+        [data-theme=light] .btn-primary{background:#006951;color:white}
+        @media(max-width:380px){.container{padding-inline:10px}.card,.step{padding:14px}.btn{padding-inline:10px}}
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-inner">
+        <a href="/help/" class="brand">
+            <img src="/images/app_icon.png" alt="Safi Pro" onerror="this.onerror=null;this.src='../images/app_icon.png';">
+            <span data-en="Safi Pro">صافي برو</span>
+        </a>
+        <div class="nav-actions">
+            <button class="icon-btn" id="langBtn" type="button">
+                <i class="fas fa-globe"></i>
+                <span id="currentLangLabel">English</span>
+                <i class="fas fa-chevron-down" style="font-size:0.72rem"></i>
+            </button>
+            <div class="lang-menu" id="langMenu">
+                <a class="lang-option" href="?lang=en">English</a>
+                <a class="lang-option" href="?lang=ar">العربية</a>
+            </div>
+            <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle Theme"><i class="fas fa-sun"></i></button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <div class="owner-badge"><i class="fas fa-user-shield"></i> <span data-en="Company Owner Only">مخوّل لمالك المنشأة فقط</span></div>
+        <h1 data-en="Delete Account & Company">حذف الحساب والمنشأة</h1>
+        <p class="subtitle" data-en="Owners can cancel within 30 days before automatic deletion or confirm immediate deletion.">يمكن لمالك المنشأة إلغاء الطلب خلال 30 يومًا قبل الحذف التلقائي، أو تأكيد الحذف الفوري دون انتظار.</p>
+
+        <!-- Step 1: Login -->
+        <div id="login" hidden>
+            <div class="step">
+                <div class="step-num">1</div>
+                <div class="step-content">
+                    <p data-en="Sign in with the Company Owner account registered in Safi Pro:">سجّل الدخول بحساب مالك المنشأة المسجّل في تطبيق صافي برو</p>
+                    <div class="note-box">
+                        <i class="fas fa-info-circle" style="color:var(--primary)"></i>
+                        <span data-en="Only the Company Owner can request company deletion. Regular staff accounts cannot delete the organization.">يُخوّل مالك المنشأة فقط بطلب حذف الحساب والمنشأة. لا يمكن لحسابات الموظفين تنفيذ هذا الإجراء.</span>
+                    </div>
+
+                    <div class="providers" id="providersBox">
+                        <button class="btn btn-outline" id="google"><i class="fab fa-google" style="color:#EA4335"></i> <span data-en="Sign in with Google">تسجيل الدخول عبر جوجل</span></button>
+                        <button class="btn btn-outline" id="emailLoginBtn"><i class="fas fa-envelope" style="color:var(--primary)"></i> <span data-en="Sign in with Email">تسجيل الدخول بالبريد الإلكتروني</span></button>
+                    </div>
+
+                    <form id="emailLoginForm" hidden style="margin-top:16px">
+                        <div class="form-group">
+                            <label for="email" data-en="Email Address">البريد الإلكتروني</label>
+                            <input type="email" required dir="ltr" id="email" autocomplete="username" placeholder="owner@company.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="pass" data-en="Password">كلمة المرور</label>
+                            <input type="password" required dir="ltr" id="pass" autocomplete="current-password" placeholder="••••••••">
+                        </div>
+                        <div class="actions-row">
+                            <button class="btn btn-primary" id="emailSignInBtn" data-en="Sign In">تسجيل الدخول</button>
+                            <button class="btn btn-outline" id="backProvidersBtn" type="button" data-en="Back">رجوع</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+<div id="panel" class="step" hidden><div class="step-num">2</div><div class="step-content form-group">
 <label for="business" data-en="Business">المنشأة</label><select id="business"></select>
 <p id="state"></p>
 <form id="request" hidden><label for="name" data-en="Type the business name exactly to confirm">اكتب اسم المنشأة كما يظهر للتأكيد</label><input required autocomplete="off" id="name">
-<button id="remove" data-en="Request account and business deletion">طلب حذف الحساب والمنشأة</button></form>
-<button id="cancel" hidden data-en="Cancel deletion request">إلغاء طلب الحذف</button>
+<button class="btn btn-danger" id="remove" data-en="Request account and business deletion">طلب حذف الحساب والمنشأة</button></form>
+<button class="btn btn-primary" id="cancel" hidden data-en="Cancel deletion request">إلغاء طلب الحذف</button>
 <form id="immediate" hidden>
 <label for="verify" data-en="For immediate permanent deletion, type the business name">للحذف النهائي الفوري اكتب اسم المنشأة</label>
 <input required autocomplete="off" id="verify">
-<button id="now" data-en="Delete now">حذف الآن</button>
+<button class="btn btn-danger" id="now" data-en="Delete now">حذف الآن</button>
 </form>
-<button id="exit" data-en="Sign out">تسجيل الخروج</button></div>
-<div role="status" id="msg" data-en="Loading…">جارٍ التحميل…</div></section>
-<aside lang="ar">موظف أو فقدت الوصول؟ لطلب حذف حسابك الشخصي أرسل بريد الحساب واسم المنشأة إلى الدعم للتحقق. لا ترسل كلمة المرور.</aside>
+<button class="btn btn-outline" id="exit" data-en="Sign out">تسجيل الخروج</button></div>
+</div><div role="status" id="msg" data-en="Loading…">جارٍ التحميل…</div>
+<div class="reason-box" lang="ar"><p>اختر منشأة واحدة في كل طلب. صدّر تقاريرك اللازمة أولًا. يمكنك إلغاء الطلب من هنا خلال 30 يومًا، ويظل الحساب متاحًا خلال المهلة.</p>
+<details><summary>ماذا يُحذف؟</summary>بعد 30 يومًا يبدأ الحذف تلقائيًا، أو فور تأكيد «حذف الآن» دون مهلة أو إمكانية تراجع. يشمل الحذف بيانات المنشأة السحابية، بما فيها الفواتير والقيود والمخزون وملفاتها وعضويات الفريق. يُحذف حساب المالك إذا لم يرتبط بمنشأة أخرى. تبقى الحسابات المشتركة وبيانات المنشآت الأخرى. قد تُحفظ السجلات الملزمة قانونًا للمدة المفروضة فقط. امسح بيانات التطبيق والنسخ المصدرة على أجهزتك بنفسك بعد حفظ ما تحتاجه.</details></div>
+<div class="reason-box" lang="en"><p>Submit one request per business. Export the reports you need first. Access continues during the 30 days you have to cancel here.</p>
+<details><summary>What is deleted?</summary>Deletion starts automatically after 30 days or immediately if you confirm Delete now. This is irreversible. It removes cloud invoices, journals, stock, files and team memberships for this business. The owner login is deleted if no other business uses it. Shared accounts and other businesses remain intact. Legally required records may be kept for the required period only. Clear local app data and exported files on your devices after saving what you need.</details></div>
+<div class="support"><aside lang="ar">موظف أو فقدت الوصول؟ لطلب حذف حسابك الشخصي أرسل بريد الحساب واسم المنشأة إلى الدعم للتحقق. لا ترسل كلمة المرور.</aside>
 <aside lang="en">Employee or unable to sign in? Request personal account deletion by emailing support your account email and business name for verification. Never send passwords.</aside>
 <a href="mailto:haddad2inc@gmail.com?subject=Safi%20Pro%20account%20deletion">haddad2inc@gmail.com</a>
-</main><hr><footer><a href="privacy.html" data-en="Privacy">الخصوصية</a><a href="terms.html" data-en="Terms">الشروط</a><a href="index.html" data-en="Help">المساعدة</a></footer>
+</div></div><footer class="footer footer-links"><a href="privacy.html" data-en="Privacy">الخصوصية</a><a href="terms.html" data-en="Terms">الشروط</a><a href="index.html" data-en="Help">المساعدة</a></footer></div>
 <script src="/__/firebase/8.10.1/firebase-app.js"></script>
 <script src="/__/firebase/8.10.1/firebase-auth.js"></script>
 <script src="/__/firebase/8.10.1/firebase-functions.js"></script>
-<script src="delete-account.js"></script></body></html>
+<script src="delete-account.js?v=193"></script></body></html>
