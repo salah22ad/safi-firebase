@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy | Safi Pro</title>
+    <link rel="icon" href="/images/app_icon.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        :root {
+            --primary: #059669; --accent: #10B981; --teal: #0D9488;
+            --bg: #F4FBF7; --surface: #FFFFFF; --surface-alt: #ECF7F2;
+            --text: #0A1F16; --text-muted: #456355; --border: #D1E7DC;
+            --shadow: 0 10px 30px rgba(5, 46, 22, 0.08);
+        }
+        [data-theme="dark"] {
+            --primary: #34D399; --accent: #10B981; --teal: #14B8A6;
+            --bg: #06120D; --surface: #0C1F17; --surface-alt: #132C21;
+            --text: #F0FDF4; --text-muted: #93B5A4; --border: #1E3F31;
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Cairo', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.8; }
+        .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+        .navbar { position: sticky; top: 0; z-index: 1000; background: rgba(244,251,247,0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+        [data-theme="dark"] .navbar { background: rgba(6,18,13,0.88); }
+        .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 70px; gap: 12px; }
+        .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 1.1rem; }
+        .brand img { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); }
+        .nav-actions { display: flex; align-items: center; gap: 10px; position: relative; }
+        .icon-btn { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); height: 38px; padding: 0 14px; border-radius: 12px; cursor: pointer; font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+        .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .lang-menu { display: none; position: absolute; top: 46px; inset-inline-end: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; min-width: 165px; box-shadow: var(--shadow); overflow: hidden; z-index: 2000; }
+        .lang-menu.show { display: block; }
+        .lang-option { padding: 10px 14px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.9rem; border-bottom: 1px solid var(--border); }
+        .lang-option:last-child { border-bottom: none; }
+        .lang-option:hover { background: var(--surface-alt); color: var(--primary); }
+        .lang-option img, .icon-btn img { width: 20px; height: 14px; border-radius: 2px; object-fit: cover; }
+
+        .page-hero { background: linear-gradient(135deg, #064E3B 0%, #047857 52%, #0D9488 100%); color: #FFFFFF; padding: 48px 24px; border-radius: 24px; margin: 28px 0; text-align: center; box-shadow: 0 16px 40px rgba(5,150,105,0.24); }
+        .page-hero img { width: 74px; height: 74px; border-radius: 18px; margin-bottom: 14px; border: 2px solid rgba(255,255,255,0.35); object-fit: cover; }
+        .page-hero h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 900; margin-bottom: 10px; }
+        .page-hero p { max-width: 700px; margin: 0 auto 16px; opacity: 0.94; font-size: 1.02rem; }
+        .updated-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.18); padding: 6px 18px; border-radius: 50px; font-size: 0.88rem; font-weight: 700; }
+
+        .toc-card, .policy-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 26px; margin-bottom: 20px; box-shadow: var(--shadow); scroll-margin-top: 90px; }
+        .toc-card h3 { color: var(--primary); font-size: 1.15rem; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+        .toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; list-style: none; }
+        .toc-grid a { display: flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 10px; background: var(--surface-alt); color: var(--text); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+        .toc-grid a:hover { background: var(--primary); color: #052E16; }
+
+        .policy-card h2 { color: var(--primary); font-size: 1.28rem; font-weight: 800; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+        .policy-card p { color: var(--text-muted); margin-bottom: 12px; }
+        .policy-card ul { list-style: none; display: grid; gap: 10px; margin: 12px 0; }
+        .policy-card li { position: relative; padding-inline-start: 24px; color: var(--text-muted); }
+        .policy-card li::before { content: "\f058"; font-family: "Font Awesome 6 Free"; font-weight: 900; position: absolute; inset-inline-start: 0; color: var(--accent); }
+        .callout { background: rgba(16, 185, 129, 0.11); border-inline-start: 4px solid var(--accent); padding: 16px 18px; border-radius: 12px; margin-top: 14px; font-weight: 700; color: var(--text); }
+
+        .contact-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+        .contact-chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 50px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-weight: 700; font-size: 0.92rem; }
+        .contact-chip:hover { border-color: var(--primary); color: var(--primary); }
+
+        footer { text-align: center; padding: 32px 20px; margin-top: 32px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.9rem; }
+        .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; margin-bottom: 12px; }
+        .footer-links a { color: var(--text-muted); text-decoration: none; font-weight: 700; }
+        .footer-links a:hover { color: var(--primary); }
+
+        @media (max-width: 600px) { .policy-card { padding: 20px; } .brand span { display: none; } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="container nav-inner">
+        <a href="/help/" class="brand">
+            <img src="/images/app_icon.png" alt="Safi Pro" onerror="this.onerror=null;this.src='../images/app_icon.png';">
+            <span data-translate="app_name">Safi Pro</span>
+        </a>
+        <div class="nav-actions">
+            <a href="/help/" class="icon-btn"><i class="fas fa-home"></i> <span data-translate="nav_help">Help Center</span></a>
+            <button id="languageButton" class="icon-btn" type="button">
+                <span id="selectedLangText">English</span>
+                <i class="fas fa-chevron-down" style="font-size:0.75rem"></i>
+            </button>
+            <div id="languageMenu" class="lang-menu">
+                <div class="lang-option" data-lang="en"><img src="https://flagcdn.com/w40/us.png" alt=""> English</div>
+                <div class="lang-option" data-lang="ar"><img src="https://flagcdn.com/w40/ye.png" alt=""> العربية</div>
+            </div>
+            <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle Theme"><i class="fas fa-sun"></i></button>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+    <header class="page-hero">
+        <img src="/images/app_icon.png" alt="Safi Pro" onerror="this.onerror=null;this.src='../images/app_icon.png';">
+        <h1 data-translate="privacy_title">Privacy Policy</h1>
+        <p data-translate="privacy_description">This policy explains how Safi Pro (com.hpp.safi.accounting) collects, stores, synchronizes, and protects your account and accounting data.</p>
+        <span class="updated-pill"><i class="far fa-calendar-check"></i> <span data-translate="last_updated">Last updated: January 2027</span></span>
+    </header>
+
+    <div class="toc-card">
+        <h3><i class="fas fa-list-ul"></i> <span data-translate="toc_title">Table of Contents</span></h3>
+        <ul class="toc-grid">
+            <li><a href="#info-collection"><i class="fas fa-database"></i> <span data-translate="toc_item1">Data We Process</span></a></li>
+            <li><a href="#local-cloud"><i class="fas fa-cloud"></i> <span data-translate="toc_item2">Offline-First & Cloud Sync</span></a></li>
+            <li><a href="#permissions"><i class="fas fa-key"></i> <span data-translate="toc_item3">App Permissions</span></a></li>
+            <li><a href="#data-security"><i class="fas fa-shield-alt"></i> <span data-translate="toc_item4">Security & Retention</span></a></li>
+            <li><a href="#user-rights"><i class="fas fa-user-check"></i> <span data-translate="toc_item5">Owner Rights & Deletion</span></a></li>
+            <li><a href="#contact"><i class="fas fa-envelope"></i> <span data-translate="toc_item6">Contact Us</span></a></li>
+        </ul>
+    </div>
+
+    <section id="info-collection" class="policy-card">
+        <h2><i class="fas fa-database"></i> <span data-translate="s1_title">Data We Process</span></h2>
+        <p data-translate="s1_p1">We collect only the minimum data needed to run accounting, licensing, device security, and multi-branch cloud sync in Safi Pro:</p>
+        <ul>
+            <li data-translate="s1_li1">Account Information: Email address, display name, and user identifier (UID) via Firebase Authentication (Google Sign-In or Email/Password).</li>
+            <li data-translate="s1_li2">Business & Accounting Records: Invoices, purchases, inventory items, lots/expiry dates, customers, suppliers, cashboxes, currencies, journal entries, and HR records entered inside your company workspace.</li>
+            <li data-translate="s1_li3">Authorized Devices & Notifications: Device metadata and FCM token to enforce device limits and send critical alerts (such as due installment reminders).</li>
+            <li data-translate="s1_li4">Diagnostics & Billing Status: Crash reports via Firebase Crashlytics and purchase verification via Google Play Billing (card details are never stored by us).</li>
+        </ul>
+        <div class="callout" data-translate="s1_note">We never sell, rent, or share your personal or financial business records with third-party advertisers.</div>
+    </section>
+
+    <section id="local-cloud" class="policy-card">
+        <h2><i class="fas fa-cloud"></i> <span data-translate="s2_title">Offline-First & Cloud Synchronization</span></h2>
+        <p data-translate="s2_p1">Safi Pro is built to work reliably with or without an internet connection:</p>
+        <ul>
+            <li data-translate="s2_li1">Your primary operational database is stored locally on your device using Room (SQLite) so you retain instant offline access.</li>
+            <li data-translate="s2_li2">When cloud sync is enabled, changes are synchronized securely with Google Firebase (Cloud Firestore, Cloud Functions, and Storage) isolated strictly to your company ID.</li>
+            <li data-translate="s2_li3">Generated PDF/Excel reports and local backups are saved directly to storage locations you choose.</li>
+        </ul>
+    </section>
+
+    <section id="permissions" class="policy-card">
+        <h2><i class="fas fa-key"></i> <span data-translate="s3_title">App Permissions</span></h2>
+        <ul>
+            <li data-translate="s3_li1">Internet & Network State: Required for cloud sync, license verification, and receiving announcements.</li>
+            <li data-translate="s3_li2">Camera: Used solely to scan product barcodes or QR codes during sales, purchases, and inventory checks.</li>
+            <li data-translate="s3_li3">Bluetooth (BLUETOOTH_CONNECT): Requested only when printing receipts on compatible thermal printers (58mm/80mm).</li>
+            <li data-translate="s3_li4">Notifications & Storage Picker: For due installment reminders and importing/exporting Excel price lists, PDFs, and backups.</li>
+        </ul>
+    </section>
+
+    <section id="data-security" class="policy-card">
+        <h2><i class="fas fa-shield-alt"></i> <span data-translate="s4_title">Security & Children's Privacy</span></h2>
+        <ul>
+            <li data-translate="s4_li1">All network communications with Firebase and Google Play are encrypted using TLS/HTTPS and enforced by strict role-based Security Rules.</li>
+            <li data-translate="s4_li2">Safi Pro is designed for businesses, accountants, and adults; it is not intended for children under 13.</li>
+        </ul>
+    </section>
+
+    <section id="user-rights" class="policy-card">
+        <h2><i class="fas fa-user-check"></i> <span data-translate="s5_title">Owner Rights & Account Deletion</span></h2>
+        <p data-translate="s5_p1">Only the authorized Company Owner may initiate permanent account and company deletion. Submitting a deletion request starts a 30-day (1-month) grace period, after which the company record, user profiles, and all linked Firebase Auth accounts (owner and company users) are permanently removed.</p>
+        <div class="contact-grid">
+            <a href="delete-account.html" class="contact-chip">
+                <i class="fas fa-user-times" style="color:#EF4444"></i>
+                <span data-translate="delete_link">Delete Account Page</span>
+            </a>
+        </div>
+    </section>
+
+    <section id="contact" class="policy-card">
+        <h2><i class="fas fa-envelope"></i> <span data-translate="s6_title">Contact Us</span></h2>
+        <p data-translate="s6_p1">For any privacy inquiries or support requests, contact Haddad Inc.:</p>
+        <div class="contact-grid">
+            <a href="mailto:haddad2inc@gmail.com" class="contact-chip"><i class="fas fa-envelope" style="color:var(--primary)"></i><span>haddad2inc@gmail.com</span></a>
+            <a href="https://wa.me/967780405427" target="_blank" rel="noopener" class="contact-chip"><i class="fab fa-whatsapp" style="color:var(--teal)"></i><span>+967780405427</span></a>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="container">
+        <div class="footer-links">
+            <a href="/help/" data-translate="nav_help">Help Center</a>
+            <a href="terms.html" data-translate="nav_terms">Terms of Use</a>
+            <a href="delete-account.html" data-translate="delete_link">Delete Account</a>
+        </div>
+        <p data-translate="footer">All rights reserved © 2027 Haddad Inc. — Safi Pro</p>
+    </div>
+</footer>
+
+<script>
+    const translations = {
+        en: {
+            app_name: "Safi Pro", nav_help: "Help Center", nav_terms: "Terms of Use", delete_link: "Delete Account",
+            privacy_title: "Privacy Policy",
+            privacy_description: "This policy explains how Safi Pro (com.hpp.safi.accounting) collects, stores, synchronizes, and protects your account and accounting data.",
+            last_updated: "Last updated: January 2027", toc_title: "Table of Contents",
+            toc_item1: "Data We Process", toc_item2: "Offline-First & Cloud Sync", toc_item3: "App Permissions", toc_item4: "Security & Retention", toc_item5: "Owner Rights & Deletion", toc_item6: "Contact Us",
+            s1_title: "Data We Process", s1_p1: "We collect only the minimum data needed to run accounting, licensing, device security, and multi-branch cloud sync in Safi Pro:",
+            s1_li1: "Account Information: Email address, display name, and user identifier (UID) via Firebase Authentication (Google Sign-In or Email/Password).",
+            s1_li2: "Business & Accounting Records: Invoices, purchases, inventory items, lots/expiry dates, customers, suppliers, cashboxes, currencies, journal entries, and HR records entered inside your company workspace.",
+            s1_li3: "Authorized Devices & Notifications: Device metadata and FCM token to enforce device limits and send critical alerts (such as due installment reminders).",
+            s1_li4: "Diagnostics & Billing Status: Crash reports via Firebase Crashlytics and purchase verification via Google Play Billing (card details are never stored by us).",
+            s1_note: "We never sell, rent, or share your personal or financial business records with third-party advertisers.",
+            s2_title: "Offline-First & Cloud Synchronization", s2_p1: "Safi Pro is built to work reliably with or without an internet connection:",
+            s2_li1: "Your primary operational database is stored locally on your device using Room (SQLite) so you retain instant offline access.",
+            s2_li2: "When cloud sync is enabled, changes are synchronized securely with Google Firebase (Cloud Firestore, Cloud Functions, and Storage) isolated strictly to your company ID.",
+            s2_li3: "Generated PDF/Excel reports and local backups are saved directly to storage locations you choose.",
+            s3_title: "App Permissions",
+            s3_li1: "Internet & Network State: Required for cloud sync, license verification, and receiving announcements.",
+            s3_li2: "Camera: Used solely to scan product barcodes or QR codes during sales, purchases, and inventory checks.",
+            s3_li3: "Bluetooth (BLUETOOTH_CONNECT): Requested only when printing receipts on compatible thermal printers (58mm/80mm).",
+            s3_li4: "Notifications & Storage Picker: For due installment reminders and importing/exporting Excel price lists, PDFs, and backups.",
+            s4_title: "Security & Children's Privacy",
+            s4_li1: "All network communications with Firebase and Google Play are encrypted using TLS/HTTPS and enforced by strict role-based Security Rules.",
+            s4_li2: "Safi Pro is designed for businesses, accountants, and adults; it is not intended for children under 13.",
+            s5_title: "Owner Rights & Account Deletion",
+            s5_p1: "Only the authorized Company Owner may initiate permanent account and company deletion. Submitting a deletion request starts a 30-day (1-month) grace period, after which the company record, user profiles, and all linked Firebase Auth accounts (owner and company users) are permanently removed.",
+            s6_title: "Contact Us", s6_p1: "For any privacy inquiries or support requests, contact Haddad Inc.:",
+            footer: "All rights reserved © 2027 Haddad Inc. — Safi Pro"
+        },
+        ar: {
+            app_name: "صافي برو", nav_help: "مركز المساعدة", nav_terms: "شروط الاستخدام", delete_link: "حذف الحساب",
+            privacy_title: "سياسة الخصوصية",
+            privacy_description: "توضح هذه السياسة كيفية جمع بيانات حسابك وبياناتك المحاسبية وتخزينها ومزامنتها وحمايتها في تطبيق صافي برو (com.hpp.safi.accounting).",
+            last_updated: "آخر تحديث: يناير 2027", toc_title: "جدول المحتويات",
+            toc_item1: "البيانات التي نعالجها", toc_item2: "العمل دون إنترنت والمزامنة", toc_item3: "أذونات التطبيق", toc_item4: "الأمان والاحتفاظ", toc_item5: "حقوق المالك وحذف الحساب", toc_item6: "التواصل معنا",
+            s1_title: "البيانات التي نعالجها", s1_p1: "نجمع الحد الأدنى فقط من البيانات اللازمة لتشغيل المحاسبة والترخيص وحماية الأجهزة والمزامنة السحابية في صافي برو:",
+            s1_li1: "معلومات الحساب: البريد الإلكتروني والاسم ومعرّف المستخدم (UID) عبر Firebase Authentication (تسجيل الدخول بـ Google أو بالبريد الإلكتروني وكلمة المرور).",
+            s1_li2: "سجلات الأعمال والمحاسبة: الفواتير، المشتريات، الأصناف، التشغيلات وتواريخ الصلاحية، العملاء، الموردون، الصناديق، العملات، القيود اليومية، وسجلات الموارد البشرية.",
+            s1_li3: "الأجهزة المصرح بها والإشعارات: بيانات الجهاز ورمز FCM لتطبيق حد الأجهزة وإرسال التنبيهات المهمة (مثل تذكيرات الأقساط المستحقة).",
+            s1_li4: "التشخيص وحالة الاشتراك: تقارير الأعطال عبر Firebase Crashlytics والتحقق من الشراء عبر Google Play Billing (لا نخزن بيانات البطاقة البنكية).",
+            s1_note: "لا نبيع أو نؤجر أو نشارك بياناتك الشخصية أو المالية مع أي جهات إعلانية أو أطراف ثالثة مطلقاً.",
+            s2_title: "العمل دون إنترنت والمزامنة السحابية", s2_p1: "صُمم صافي برو للعمل بكفاءة سواء توفر الإنترنت أم لا:",
+            s2_li1: "تُحفظ قاعدة البيانات التشغيلية الأساسية محلياً على جهازك باستخدام Room (SQLite) لضمان استمرارية العمل دون إنترنت.",
+            s2_li2: "عند تفعيل المزامنة السحابية، تُزامن البيانات بشكل مشفر مع خدمات Google Firebase (Cloud Firestore وCloud Functions وStorage) ومعزولة تماماً بمعرّف منشأتك.",
+            s2_li3: "تقارير PDF/Excel والنسخ الاحتياطية المحلية تُحفظ مباشرة في المسار الذي تختاره على جهازك.",
+            s3_title: "أذونات التطبيق",
+            s3_li1: "الإنترنت وحالة الشبكة: للمزامنة السحابية والتحقق من الترخيص واستلام التعميمات.",
+            s3_li2: "الكاميرا: تُستخدم فقط لمسح الباركود أو رموز QR أثناء البيع والشراء والجرد.",
+            s3_li3: "البلوتوث (BLUETOOTH_CONNECT): يُطلب فقط عند الطباعة عبر طابعات الإيصالات الحرارية (58mm/80mm).",
+            s3_li4: "الإشعارات ومنتقي الملفات: لتنبيهات الأقساط المستحقة واستيراد/تصدير قوائم أسعار Excel والنسخ الاحتياطية وملفات PDF.",
+            s4_title: "الأمان وخصوصية الأطفال",
+            s4_li1: "جميع الاتصالات مع Firebase وGoogle Play مشفّرة عبر TLS/HTTPS وتخضع لقواعد صلاحيات صارمة حسب الدور والمنشأة.",
+            s4_li2: "التطبيق موجه للمنشآت والمحاسبين والبالغين ولا يستهدف الأطفال دون 13 عاماً.",
+            s5_title: "حقوق المالك وحذف الحساب",
+            s5_p1: "يُخوَّل مالك المنشأة فقط بطلب حذف الحساب والمنشأة. عند تقديم الطلب تبدأ مهلة سماح مدتها شهر واحد (30 يوماً)، وإذا انقضت المهلة دون إلغاء يتم حذف المستخدم من مجموعة المستخدمين وحذف المنشأة وحذف حساب المالك وجميع مستخدمي المنشأة من Firebase Auth نهائياً.",
+            s6_title: "التواصل معنا", s6_p1: "لأي استفسار حول الخصوصية أو الدعم الفني، تواصل مع Haddad Inc.:",
+            footer: "جميع الحقوق محفوظة © 2027 Haddad Inc. — صافي برو"
+        }
+    };
+
+    const langNames = { en: "English", ar: "العربية" };
+    const flagPaths = { en: "https://flagcdn.com/w40/us.png", ar: "https://flagcdn.com/w40/ye.png" };
+
+    const themeBtn = document.getElementById("theme-toggle");
+    const themeIcon = themeBtn.querySelector("i");
+    const languageButton = document.getElementById("languageButton");
+    const languageMenu = document.getElementById("languageMenu");
+    const selectedLangText = document.getElementById("selectedLangText");
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        themeIcon.className = theme === "dark" ? "fas fa-sun" : "fas fa-moon";
+        try { localStorage.setItem("safi_theme", theme); } catch (e) {}
+    }
+
+    function applyLanguage(lang) {
+        if (!translations[lang]) lang = "en";
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+        document.title = translations[lang].privacy_title + " | " + translations[lang].app_name;
+        selectedLangText.innerHTML = `<img src="${flagPaths[lang]}" alt=""> ${langNames[lang]}`;
+        document.querySelectorAll("[data-translate]").forEach(el => {
+            const k = el.getAttribute("data-translate");
+            if (translations[lang][k]) el.textContent = translations[lang][k];
+        });
+        try { localStorage.setItem("safi_lang", lang); } catch (e) {}
+    }
+
+    languageButton.addEventListener("click", (e) => { e.stopPropagation(); languageMenu.classList.toggle("show"); });
+    document.addEventListener("click", () => languageMenu.classList.remove("show"));
+    document.querySelectorAll(".lang-option").forEach(opt => opt.addEventListener("click", () => {
+        applyLanguage(opt.getAttribute("data-lang"));
+        languageMenu.classList.remove("show");
+    }));
+    themeBtn.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+    const savedTheme = (() => { try { return localStorage.getItem("safi_theme"); } catch (e) { return null; } })();
+    applyTheme(savedTheme || "dark");
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+    const savedLang = (() => { try { return localStorage.getItem("safi_lang"); } catch (e) { return null; } })();
+    const devLang = (navigator.language || "en").slice(0, 2).toLowerCase();
+    applyLanguage((urlLang && translations[urlLang]) ? urlLang : (savedLang && translations[savedLang]) ? savedLang : (devLang === "ar" ? "ar" : "en"));
+</script>
+</body>
+</html>
