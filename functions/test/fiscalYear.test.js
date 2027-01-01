@@ -11,12 +11,19 @@ test("year-end cutoff, atomic retry and snapshot isolation",async t=>{
   const period=c.collection("periods").doc("current");
   const rows=[{accountId:"a",closingBalance:25},{accountId:"b",closingBalance:25}];
   const call=(snapshots=rows)=>closeFiscalYear.run({auth:{uid:"owner",token:{}},
-    data:{companyId:c.id,year:2024,snapshots}});
+    data:{companyId:c.id,year:2024,timeZone:"America/New_York",snapshots}});
   await assert.rejects(call(),{code:"permission-denied"});
   await member.set({role:"owner",isActive:true});
   await assert.rejects(call([rows[0],rows[0]]),{code:"invalid-argument"});
   await assert.rejects(call([{...rows[0],id:"2023_a"}]),{code:"invalid-argument"});
-  const end=Date.UTC(2025,0,1)-10800000;
+  await c.set({ownerUid:"owner"});
+  const setup=(uid,timeZone)=>require("../index").managePeriod.run({auth:{uid,token:{}},data:{action:"zone",companyId:c.id,timeZone}});
+  await c.collection("members").doc("other").set({role:"admin",isActive:true});
+  await assert.rejects(setup("other","UTC"),{code:"permission-denied"});
+  await assert.rejects(setup("owner","Invalid/City"),{code:"invalid-argument"});
+  await setup("owner","America/New_York");
+  assert.equal((await setup("owner","Europe/London")).timeZone,"America/New_York");
+  const end=Date.UTC(2025,0,1,5);
   await period.set({until:end-1});
   await assert.rejects(call(),{code:"failed-precondition"});
   assert.equal((await c.collection("fiscal_years").get()).size,0);
@@ -30,7 +37,7 @@ test("year-end cutoff, atomic retry and snapshot isolation",async t=>{
   await c.collection("journal_entries").doc("2").set({...journal,entryDate:end});
   await assert.rejects(call(rows.map(r=>({...r,closingBalance:50}))),{code:"failed-precondition"});
   const review=c.collection("periods").doc("review");
-  await review.set({pending:{expires:Date.now()+60000}});
+  await review.set({pending:{expires:Date.now()+60000}},{merge:true});
   await assert.rejects(call(),/pending period request/);
   await review.update({pending:null});
   const [first,second]=await Promise.all([call(),call([...rows].reverse())]);

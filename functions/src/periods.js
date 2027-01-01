@@ -2,8 +2,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const {randomUUID} = require("node:crypto");
 
-const adenOffset = 3 * 3600000;
-const monthAt = ms => new Date(ms + adenOffset).toISOString().slice(0,7);
+const {calendar}=require("./businessZone");
 const managers = ["owner","admin"];
 
 exports.managePeriod = onCall(async ({auth,data}) => {
@@ -24,7 +23,22 @@ exports.managePeriod = onCall(async ({auth,data}) => {
     const manager = managers.includes(actor?.role);
     if (actor?.isActive !== true || actor.isDeleted || (!manager && actor.role !== "accountant"))
       throw new HttpsError("permission-denied","Active supervisor required");
-    const {until=0,pending=null,first=null,top=null} = (await tx.get(state)).data() || {};
+    const {until=0,pending=null,first=null,top=null,timeZone} = (await tx.get(state)).data() || {};
+    if(action==="zone"){
+      if(actor.role!=="owner" || (await tx.get(company)).get("ownerUid")!==auth.uid)
+        throw new HttpsError("permission-denied","Owner required");
+      if(timeZone)return {timeZone};
+      try{calendar(data.timeZone);}catch(e){throw new HttpsError("invalid-argument","Invalid time zone");}
+      const current=company.collection("periods").doc("current");
+      const existing=(await tx.get(current)).get("until")||0;
+      const preserved=Math.max(until,existing);
+      tx.set(state,{timeZone:data.timeZone,until:preserved},{merge:true});
+      tx.set(current,{timeZone:data.timeZone,until:preserved},{merge:true});
+      return {timeZone:data.timeZone};
+    }
+    // Preserve legacy monthly clients until the registered owner initializes the zone.
+    const zone=calendar(timeZone||"Etc/GMT-3");
+    const monthAt=ms=>zone.dateAt(ms).slice(0,7);
     const now = Date.now();
     // Re-read in the approval transaction: assets can be added after the request.
     const requireDepreciation=async through=>{
@@ -48,19 +62,19 @@ exports.managePeriod = onCall(async ({auth,data}) => {
                     || !day.startsWith(month+"-"))))
         throw new HttpsError("invalid-argument","Period and reason required");
       const [y,m] = month.split("-").map(Number);
-      const start = Date.UTC(y,m-1,1) - adenOffset;
-      const monthEnd = Date.UTC(y,m,1) - adenOffset;
-      const dayStart=daily?Date.UTC(y,m-1,Number(day.slice(-2)))-adenOffset:start;
-      if(daily && (dayStart<start || dayStart>=monthEnd))
+      const start = zone.start(y,m);
+      const monthEnd = zone.start(y,m+1);
+      const dayStart=daily?zone.start(y,m,Number(day.slice(-2))):start;
+      if(daily && (zone.dateAt(dayStart)!==day || dayStart<start || dayStart>=monthEnd))
         throw new HttpsError("invalid-argument","Invalid calendar date");
-      const end=daily?dayStart+86400000:monthEnd;
+      const end=daily?zone.start(y,m,Number(day.slice(-2))+1):monthEnd;
       if(end>now || (action==="close" ?
-          (until && (daily?dayStart!==until:until<start || until>=end)) :
+          (until && (until<dayStart || until>=end)) :
           (end!==until || (top ? (top.day||null)!==(day||null) : daily))))
         throw new HttpsError("failed-precondition","Choose the next completed or last locked period");
       const through=end===monthEnd?month:monthAt(start-1);
       if(action==="close") await requireDepreciation(through);
-      const proposal = {id:randomUUID(),action,month,requester:auth.uid,reason:reason.trim(),
+      const proposal = {id:randomUUID(),timeZone:timeZone||"Etc/GMT-3",action,month,requester:auth.uid,reason:reason.trim(),
         day:day||null,through,previous:until,previousId:top?.id||null,
         at:now,expires:now+86400000,until:action === "close" ? end : top ? top.previous : first === month ? 0 : start};
       if (pending) tx.update(state.collection("history").doc(pending.id),{status:"expired"});
@@ -84,7 +98,7 @@ exports.managePeriod = onCall(async ({auth,data}) => {
     const next = action === "approve" ? pending.until : until;
     if(action==="approve" && next<until){
       const closed=await tx.get(company.collection("fiscal_years").where("status","==","CLOSED"));
-      if(closed.docs.some(doc=>Date.UTC(doc.get("year")+1,0,1)-adenOffset>next))
+      if(closed.docs.some(doc=>(doc.get("endExclusive")||zone.start(doc.get("year")+1,1))>next))
         throw new HttpsError("failed-precondition","Final year-end snapshot is locked");
     }
     let newTop=top;
@@ -102,8 +116,8 @@ exports.managePeriod = onCall(async ({auth,data}) => {
       }
     }
     tx.update(state.collection("history").doc(id),{status:action,by:auth.uid,decidedAt:now,previous:until});
-    tx.set(company.collection("periods").doc("current"),{until:next});
-    tx.set(state,{until:next,top:newTop,first:next ? first || pending.month : null,
+    tx.set(company.collection("periods").doc("current"),{until:next},{merge:true});
+    tx.set(state,{...(timeZone?{timeZone}:{}),until:next,top:newTop,first:next ? first || pending.month : null,
       closedThrough:next ? newTop?.day || monthAt(next-1) : null,pending:null});
     return {until:next};
   });

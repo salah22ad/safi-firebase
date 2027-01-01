@@ -68,3 +68,28 @@ test("company period decision, expiry, isolation and reversal",async t=>{
   const last=await daily("reopen","2024-02-28");
   assert.equal((await daily("approve","2024-02-28",last.id)).until,0);
 });
+
+test("owner zone preserves an older lock and continues across local DST",async t=>{
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
+  process.env.GCLOUD_PROJECT="demo-periods";
+  const api=require("../index");
+  if(!admin.apps.length)admin.initializeApp();
+  t.after(()=>admin.app().delete());
+  const shop=admin.firestore().collection("companies").doc();
+  await shop.set({ownerUid:"owner"});
+  await shop.collection("members").doc("owner").set({role:"owner",isActive:true});
+  const current=shop.collection("periods").doc("current");
+  const original=Date.parse("2024-03-10T00:00:00+03:00");
+  await current.set({until:original});
+  const run=(action,month,id)=>api.managePeriod.run({auth:{uid:"owner",token:{}},
+    data:{companyId:shop.id,action,timeZone:"America/New_York",reason:"check",version:2,month,id}});
+  await run("zone");
+  assert.equal((await current.get()).get("until"),original);
+  const first=await run("close","2024-03-09");
+  const begin=(await run("approve",null,first.id)).until;
+  assert.equal(begin,Date.parse("2024-03-10T05:00:00Z"));
+  const second=await run("close","2024-03-10");
+  const end=(await run("approve",null,second.id)).until;
+  assert.equal(end-begin,23*3600000);
+  assert.equal((await current.get()).get("timeZone"),"America/New_York");
+});

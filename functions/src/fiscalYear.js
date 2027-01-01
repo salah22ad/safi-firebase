@@ -23,10 +23,10 @@ exports.closeFiscalYear = onCall(async (request) => {
     throw new HttpsError("invalid-argument", "Valid companyId and year are required");
   }
 
-  const end = Date.UTC(year+1,0,1)-3*3600000;
+
   if (companyId.includes("/") || (request.auth.token?.companyId && request.auth.token.companyId!==companyId))
     throw new HttpsError("permission-denied","Company mismatch");
-  if (end>Date.now() || !snapshots.length)
+  if (!snapshots.length)
     throw new HttpsError("failed-precondition","Completed year and balances required");
   const seen=new Set();
   const rows=snapshots.map(s=>{
@@ -56,6 +56,11 @@ exports.closeFiscalYear = onCall(async (request) => {
       throw new HttpsError("failed-precondition","Different or legacy closure already exists");
     }
     const review=await tx.get(compRef.collection("periods").doc("review"));
+    const timeZone=review.get("timeZone");
+    if(!timeZone || request.data.timeZone!==timeZone)
+      throw new HttpsError("failed-precondition","Reload the owner time zone");
+    const end=require("./businessZone").calendar(timeZone).start(year+1,1);
+    if(end>Date.now())throw new HttpsError("failed-precondition","Year is not finished");
     if(review.get("pending.expires")>Date.now())
       throw new HttpsError("failed-precondition","Resolve pending period request");
     if(!Number.isSafeInteger(period.get("until")) || period.get("until")<end)
@@ -101,7 +106,7 @@ exports.closeFiscalYear = onCall(async (request) => {
     if(netCents!==0)fail();
     const now=admin.firestore.FieldValue.serverTimestamp();
     const closedAt=Date.now();
-    tx.set(yearRef,{id:String(year),year,status:"CLOSED",closingEntryId,closedAt,closedBy,digest,
+    tx.set(yearRef,{id:String(year),year,status:"CLOSED",closingEntryId,closedAt,closedBy,digest,timeZone,endExclusive:end,
       serverUpdatedAt:now},{merge:true});
     for(const [accountId,accountCode,closingBalance] of rows){
       const id=year+"_"+accountId;
