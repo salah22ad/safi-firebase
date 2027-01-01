@@ -28,3 +28,4 @@ exports.expiredInventory = require("./src/expiredInventory").expiredInventory;
 exports.requestCompanyDeletion = require("./src/companyDeletion").requestCompanyDeletion;
 exports.processCompanyDeletions = require("./src/companyDeletion").processCompanyDeletions;
 exports.saleApproval = require("./src/saleApproval").saleApproval;
+exports.settleVoucher = require("./src/settleVoucher").settleVoucher;
