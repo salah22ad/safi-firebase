@@ -82,6 +82,11 @@ exports.managePeriod = onCall(async ({auth,data}) => {
       if(pending.action==="close") await requireDepreciation(pending.through||pending.month);
     }
     const next = action === "approve" ? pending.until : until;
+    if(action==="approve" && next<until){
+      const closed=await tx.get(company.collection("fiscal_years").where("status","==","CLOSED"));
+      if(closed.docs.some(doc=>Date.UTC(doc.get("year")+1,0,1)-adenOffset>next))
+        throw new HttpsError("failed-precondition","Final year-end snapshot is locked");
+    }
     let newTop=top;
     if(action==="approve"){
       if(pending.action==="close"){
