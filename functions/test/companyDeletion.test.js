@@ -11,7 +11,7 @@ test('owner only, duplicate requests, cancellation and deadline', async () => {
   const owner = company.collection('members').doc(id);
   const run = (action,extra={},uid=id,age=0)=>fn.run({
     auth:{uid,token:{auth_time:Date.now()/1000-age,firebase:{sign_in_provider:'password'}}},
-    data:{action,companyId:id,confirmation:'متجر',confirm:true,...extra}});
+    data:{action,automatic:true,companyId:id,confirmation:'متجر',confirm:true,...extra}});
   await company.set({name:'متجر',ownerUid:id});
   await owner.set({role:'owner',isActive:false});
   await assert.rejects(run('request'));
@@ -34,5 +34,31 @@ test('owner only, duplicate requests, cancellation and deadline', async () => {
   assert.equal(expired.canCancel,false);
   await assert.rejects(run('cancel',expired));
   assert.equal((await company.get()).exists,true);
+  const {executeDeletion}=require('../src/companyDeletion');
+  const other=db.doc('companies/'+randomUUID());
+  await other.set({ownerUid:id});
+  const nested=company.collection('sales').doc('invoice').collection('lines').doc('item');
+  await nested.set({test:true});
+  const removed=[];
+  const remove=async uid=>removed.push(uid);
+  const done=await executeDeletion(queue,expired.requestId,remove);
+  assert.ok(done.deleted);
+  assert.equal((await nested.get()).exists,false);
+  assert.equal((await company.get()).exists,false);
+  assert.deepEqual(removed,[]);
+  assert.ok((await other.get()).exists);
+  await other.delete();
+  await company.set({name:'متجر',ownerUid:id});
+  await owner.set({role:'owner',isActive:true});
+  await run('request');
+  const status=await run('status');
+  assert.equal(status.days,30);
+  assert.equal((await executeDeletion(queue,status.requestId,remove)).deleted,false);
+  await assert.rejects(run('now',status));
+  const fake=require('firebase-admin/auth').getAuth();
+  fake.deleteUser=remove;
+  assert.ok((await run('now',{...status,permanent:true})).deleted);
+  assert.deepEqual(removed,[id]);
+  assert.equal((await queue.get()).exists,false);
   await db.terminate();
 });

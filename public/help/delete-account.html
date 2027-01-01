@@ -12,16 +12,16 @@ a,h2,b{color:var(--green)}img{border-radius:12px}
 section{background:var(--paper);padding:clamp(14px,4vw,28px);border:1px solid var(--line);border-radius:22px;margin:18px 0}
 h1{font-size:1.6rem;margin-bottom:0}h2{font-size:1.15rem;margin:0}
 button,input,select{width:100%;box-sizing:border-box;padding:11px;margin:5px 0 12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:var(--paper)}
-button{background:#006951;color:white;cursor:pointer;font-weight:bold}button:disabled{opacity:.55}#remove{background:#a12625}#msg{color:var(--danger)}[hidden],html[lang=en] [lang=ar],html[lang=ar] [lang=en]{display:none}
+button{background:#006951;color:white;cursor:pointer;font-weight:bold}button:disabled{opacity:.55}#remove,#now{background:#a12625}#msg{color:var(--danger)}[hidden],html[lang=en] [lang=ar],html[lang=ar] [lang=en]{display:none}
 </style></head><body>
 <header><img src="/images/app_icon.png" width="44" height="44" alt=""><b>Safi Pro</b><a href="?lang=en" lang="ar">English</a><a href="?lang=ar" lang="en">العربية</a></header>
 <main>
 <div lang="ar"><h1>طلب حذف حساب صافي برو</h1>
 <p>اختر منشأة واحدة في كل طلب. صدّر تقاريرك اللازمة أولًا. يمكنك إلغاء الطلب من هنا خلال 30 يومًا، ويظل الحساب متاحًا خلال المهلة.</p>
-<details open><summary>ماذا يُحذف بعد المراجعة؟</summary>يراجع الدعم هوية المالك بعد المهلة قبل حذف بيانات المنشأة السحابية، بما فيها الفواتير والقيود والمخزون وملفاتها وعضويات الفريق. يُحذف حساب المالك إذا لم يرتبط بمنشأة أخرى. تبقى الحسابات المشتركة وبيانات المنشآت الأخرى. قد تُحفظ السجلات الملزمة قانونًا للمدة المفروضة فقط. امسح بيانات التطبيق والنسخ المصدرة على أجهزتك بنفسك بعد حفظ ما تحتاجه.</details></div>
+<details open><summary>ماذا يُحذف؟</summary>بعد 30 يومًا يبدأ الحذف تلقائيًا، أو فور تأكيد «حذف الآن» دون مهلة أو إمكانية تراجع. يشمل الحذف بيانات المنشأة السحابية، بما فيها الفواتير والقيود والمخزون وملفاتها وعضويات الفريق. يُحذف حساب المالك إذا لم يرتبط بمنشأة أخرى. تبقى الحسابات المشتركة وبيانات المنشآت الأخرى. قد تُحفظ السجلات الملزمة قانونًا للمدة المفروضة فقط. امسح بيانات التطبيق والنسخ المصدرة على أجهزتك بنفسك بعد حفظ ما تحتاجه.</details></div>
 <div lang="en"><h1>Request Safi Pro account deletion</h1>
 <p>Submit one request per business. Export the reports you need first. Access continues during the 30 days you have to cancel here.</p>
-<details open><summary>What is deleted after review?</summary>After the deadline, support verifies ownership before deleting cloud invoices, journals, stock, files and team memberships for this business. The owner login is deleted if no other business uses it. Shared accounts and other businesses remain intact. Legally required records may be kept for the required period only. Clear local app data and exported files on your devices after saving what you need.</details></div>
+<details open><summary>What is deleted?</summary>Deletion starts automatically after 30 days or immediately if you confirm Delete now. This is irreversible. It removes cloud invoices, journals, stock, files and team memberships for this business. The owner login is deleted if no other business uses it. Shared accounts and other businesses remain intact. Legally required records may be kept for the required period only. Clear local app data and exported files on your devices after saving what you need.</details></div>
 <section>
 <form id="login" hidden>
 <h2 data-en="Sign in as owner">تسجيل الدخول بحساب المالك</h2>
@@ -35,6 +35,11 @@ button{background:#006951;color:white;cursor:pointer;font-weight:bold}button:dis
 <form id="request" hidden><label for="name" data-en="Type the business name exactly to confirm">اكتب اسم المنشأة كما يظهر للتأكيد</label><input required autocomplete="off" id="name">
 <button id="remove" data-en="Request account and business deletion">طلب حذف الحساب والمنشأة</button></form>
 <button id="cancel" hidden data-en="Cancel deletion request">إلغاء طلب الحذف</button>
+<form id="immediate" hidden>
+<label for="verify" data-en="For immediate permanent deletion, type the business name">للحذف النهائي الفوري اكتب اسم المنشأة</label>
+<input required autocomplete="off" id="verify">
+<button id="now" data-en="Delete now">حذف الآن</button>
+</form>
 <button id="exit" data-en="Sign out">تسجيل الخروج</button></div>
 <div role="status" id="msg" data-en="Loading…">جارٍ التحميل…</div></section>
 <aside lang="ar">موظف أو فقدت الوصول؟ لطلب حذف حسابك الشخصي أرسل بريد الحساب واسم المنشأة إلى الدعم للتحقق. لا ترسل كلمة المرور.</aside>

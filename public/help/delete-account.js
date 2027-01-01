@@ -10,16 +10,17 @@ let auth,call,rows=[],busy=false;
 const selected = () => rows[$('business').selectedIndex];
 function render() {
   const row = selected();
-  $('name').value = '';
+  $('name').value = $('verify').value = '';
+  $('immediate').hidden = !row?.canCancel;
   $('business').hidden = !row;
   $('request').hidden = !row || !!row.requestId;
   $('cancel').hidden = !row?.canCancel;
   $('state').textContent = !row ? t('لم نجد منشأة بملكية نشطة. تواصل مع الدعم.','No active ownership found. Contact support.') :
     !row.requestId ? '' : row.canCancel ?
     t('طلب مسجّل. آخر موعد للإلغاء ','Requested. Cancel before ') + new Date(row.due).toLocaleString(lang) :
-    t('انتهت المهلة. الطلب بانتظار مراجعة الدعم.','Cancellation closed. Awaiting support review.');
+    t('انتهت مهلة الإلغاء. تواصل مع الدعم للاستفسار.','Cancellation closed. Contact support for details.');
 }
-async function refresh(id) {
+async function refresh(id=decodeURIComponent(location.hash.slice(1))) {
   rows = (await call({action:'list'})).data;
   $('business').replaceChildren(...rows.map(r=>new Option(r.name+' · '+r.id,r.id)));
   if (rows.some(r=>r.id===id)) $('business').value=id;
@@ -63,7 +64,7 @@ $('request').onsubmit=e=>{
   const row=selected();
   if (!row || row.requestId || !confirm(t('إرسال طلب حذف الحساب والمنشأة؟','Request account and business deletion?'))) return;
   run(async()=>{
-    await call({action:'request',companyId:row.id,confirmation:$('name').value,confirm:true});
+    await call({action:'request',automatic:true,companyId:row.id,confirmation:$('name').value,confirm:true});
     await refresh(row.id);
   });
 };
@@ -73,12 +74,29 @@ $('cancel').onclick=()=>run(async()=>{
   await refresh(row.id);
   return t('تم إلغاء الطلب.','Request cancelled.');
 });
+$('immediate').onsubmit=e=>{
+  e.preventDefault();
+  const row=selected();
+  if (!row?.canCancel || $('verify').value!==row.name) {
+    $('msg').textContent=t('اكتب اسم المنشأة بالضبط.','Enter the exact business name.');
+    return;
+  }
+  if (!confirm(t('حذف نهائي دون انتظار أو إمكانية التراجع؟ ','Permanently delete now? This cannot be undone. ')+row.name)) return;
+  run(async()=>{
+    const result=await call({action:'now',permanent:true,confirm:true,confirmation:row.name,
+      companyId:row.id,requestId:row.requestId});
+    $('panel').hidden=true;
+    await auth.signOut();
+    return result.data.deleted ? t('اكتمل حذف المنشأة.','Business deleted.') :
+      t('جارٍ التحقق من حالة الحذف. راجع الدعم.','Check deletion status with support.');
+  });
+};
 run(async()=>{
   const config=await (await fetch('/__/firebase/init.json')).json();
   if(config.projectId!=='safi-hpp') throw Error();
   const app=firebase.initializeApp(config,'deletion');
   auth=app.auth();
   await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
-  call=app.functions('us-central1').httpsCallable('requestCompanyDeletion');
+  call=app.functions('us-central1').httpsCallable('requestCompanyDeletion',{timeout:540000});
   $('login').hidden=false;
 });
