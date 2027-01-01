@@ -75,6 +75,8 @@ exports.transferStock=onCall(async ({auth,data})=>{
         pair(Math.min(remaining,available),{lotCode,lotExpiry});
     }
     if(remaining){
+      const expiry=p.get("expiryDate");
+      if(expiry>0)requireThat(new Date(expiry+10800000).toISOString().slice(0,10)>=new Date(now+10800000).toISOString().slice(0,10));
       requireThat(remaining<=units(expected)-tracked);
       pair(remaining,{});
     }
