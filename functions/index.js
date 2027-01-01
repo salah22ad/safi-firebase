@@ -23,3 +23,4 @@ exports.partnerOpeningWindow = require("./src/openingWindow").partnerOpeningWind
 exports.confirmBankStatement = require("./src/bank").confirmBankStatement;
 exports.expenseSchedule = require("./src/expenseSchedules").expenseSchedule;
 exports.transferStock = require("./src/warehouseTransfer").transferStock;
+exports.teamCount = require("./src/teamCount").teamCount;
