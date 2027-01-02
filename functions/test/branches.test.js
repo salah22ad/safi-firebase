@@ -78,4 +78,24 @@ test("branch assignment, stock conservation, serial contention and warranty",asy
   assert.equal((await run("lookup",{serials:"sn-1"})).state,"RETURNED");
   await assert.rejects(run("reserve",reservation));
   await assert.rejects(run("compare",{},"e"));
+  const stock=(id,type,incoming)=>put("stock_movements/"+id,{movementType:type,productId:"p",storeId:"a",
+    referenceType:type==="OPENING"?"OPENING":"STOCK_AUDIT",referenceId:type==="OPENING"?"p":id,
+    quantityIn:incoming?1:0,quantityOut:incoming?0:1,movementDate:Date.now()});
+  const link=(id,serials)=>run("bind",{id,serials});
+  await stock("op","OPENING",true);
+  await link("op","A1");
+  await link("op","A1");
+  await stock("plus","ADJUSTMENT_IN",true);
+  await assert.rejects(link("plus","A1"));
+  await link("plus","A2");
+  await stock("minus","ADJUSTMENT_OUT",false);
+  await link("minus","A1");
+  assert.equal((await run("lookup",{serials:"A1"})).state,"MISSING");
+  await stock("expiry_x","ADJUSTMENT_OUT",false);
+  await assert.rejects(link("expiry_x","A2"));
+  await put("expiry_disposals/x",{movement:"expiry_x",store:"a",productId:"p",quantity:1});
+  await assert.rejects(link("expiry_x","A1"));
+  await link("expiry_x","A2");
+  assert.equal((await run("lookup",{serials:"A2"})).state,"DISPOSED");
+  assert.equal((await run("moves",{inventorySerials:true})).rows.filter(r=>["COUNT_IN","COUNT_OUT","OPENING","DISPOSAL"].includes(r.kind)).length,4);
 });

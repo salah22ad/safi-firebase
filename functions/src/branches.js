@@ -220,20 +220,31 @@ exports.branchDesk=onCall(async({auth,data})=>{
     }
     check(["moves","bind"].includes(action));
     const types={PURCHASE:"purchases",SALE:"sales",SALES_RETURN:"returns",PURCHASE_RETURN:"returns"};
+    function inventoryKind(m){
+      if(m.movementType==="OPENING"&&m.referenceType==="OPENING"&&m.referenceId===m.productId&&
+         m.quantityOut===0&&m.quantityIn>0)return "OPENING";
+      if(m.referenceType!=="STOCK_AUDIT")return null;
+      if(m.movementType==="ADJUSTMENT_IN"&&m.quantityOut===0&&m.quantityIn>0)return "COUNT_IN";
+      if(m.movementType==="ADJUSTMENT_OUT"&&m.quantityIn===0&&m.quantityOut>0)
+        return m.referenceId.startsWith("expiry_")?"DISPOSAL":"COUNT_OUT";
+      return null;
+    }
     if(action==="moves"){
       const q=ref("stock_movements").orderBy("movementDate","desc").orderBy(admin.firestore.FieldPath.documentId());
       const page=await tx.get((data.cursor?q.startAfter(data.cursor.time,data.cursor.id):q).limit(60));
       const rows=[];
       for(const d of page.docs){
         const m=d.data();
-        if(!active(m)||!Object.hasOwn(types,m.movementType)||!permitted(m.storeId)||!valid(m.referenceId)||!valid(m.productId))continue;
-        const [h,p,s,b]=await tx.getAll(ref(types[m.movementType]).doc(m.referenceId),ref("products").doc(m.productId),
+        if(!active(m)||!permitted(m.storeId)||!valid(m.referenceId)||!valid(m.productId))continue;
+        const inventory=inventoryKind(m);
+        if(inventory?data.inventorySerials!==true||!(owner||user.role==="admin"):!Object.hasOwn(types,m.movementType))continue;
+        const [h,p,s,b]=await tx.getAll(inventory?d.ref:ref(types[m.movementType]).doc(m.referenceId),ref("products").doc(m.productId),
           ref("warehouses").doc(m.storeId),ref("serial_bindings").doc(d.id));
-        if(h.get("status")!=="POSTED"||h.get("isDeleted")||!p.exists||!s.exists)continue;
+        if((!inventory&&h.get("status")!=="POSTED")||h.get("isDeleted")||!p.exists||!s.exists)continue;
         const qty=m.quantityIn||m.quantityOut;
         if(!Number.isInteger(qty)||qty<=0||qty>150)continue;
-        rows.push({id:d.id,product:m.productId,name:p.get("name"),store:s.get("name"),number:h.get("invoiceNumber")||m.referenceId,
-          kind:m.movementType,qty,serials:b.get("serials")||[]});
+        rows.push({id:d.id,product:m.productId,name:p.get("name"),store:s.get("name"),number:inventory==="OPENING"?s.get("name"):h.get("invoiceNumber")||m.referenceId,
+          lot:m.lotCode||"",kind:inventory||m.movementType,qty,serials:b.get("serials")||[]});
       }
       const last=page.docs.at(-1);
       return {rows,cursor:page.size===60?{time:last.get("movementDate"),id:last.id}:null};
@@ -241,16 +252,27 @@ exports.branchDesk=onCall(async({auth,data})=>{
     check(valid(data.id));
     const movement=(await tx.get(ref("stock_movements").doc(data.id))).data();
     check(active(movement)&&permitted(movement.storeId)&&valid(movement.productId)&&valid(movement.referenceId),"access");
-    const {movementType:kind,storeId:store,productId:product,referenceId:invoice,movementDate:time}=movement;
-    check(Object.hasOwn(types,kind)&&Number.isSafeInteger(time));
+    const {storeId:store,productId:product,referenceId:invoice,movementDate:time}=movement;
+    const inventory=inventoryKind(movement),kind=inventory||movement.movementType;
+    check((inventory||Object.hasOwn(types,kind))&&Number.isSafeInteger(time));
+    if(inventory)check(owner||user.role==="admin","access");
+    const registering=["PURCHASE","OPENING","COUNT_IN"].includes(kind);
     const ids=codes(data.serials);
-    check(ids.length>0&&ids.length===(["PURCHASE","SALES_RETURN"].includes(kind)?movement.quantityIn:movement.quantityOut),"serial");
+    check(ids.length>0&&ids.length===(registering||kind==="SALES_RETURN"?movement.quantityIn:movement.quantityOut),"serial");
     const binding=ref("serial_bindings").doc(data.id);
-    const [h,p,old,...units]=await tx.getAll(ref(types[kind]).doc(invoice),ref("products").doc(product),binding,...ids.map(id=>unit(c,id)));
+    const [h,p,old,...units]=await tx.getAll(inventory?ref("warehouses").doc(store):ref(types[kind]).doc(invoice),ref("products").doc(product),binding,...ids.map(id=>unit(c,id)));
     const head=h.data();
-    check(active(head)&&head.status==="POSTED"&&head.type===(kind==="SALE"?"SALES":kind)&&
-      head.items?.some(i=>i.productId===product&&(!i.storeId||i.storeId===store))&&active(p.data()));
-    check(owner||user.role==="admin"||head.userId===uid,"access");
+    if(inventory){
+      check(active(head)&&active(p.data()));
+      if(kind==="DISPOSAL"){
+        const record=(await tx.get(ref("expiry_disposals").doc(invoice.slice(7)))).data();
+        check(record&&record.movement===data.id&&record.productId===product&&record.store===store&&record.quantity===ids.length);
+      }
+    }else{
+      check(active(head)&&head.status==="POSTED"&&head.type===(kind==="SALE"?"SALES":kind)&&
+        head.items?.some(i=>i.productId===product&&(!i.storeId||i.storeId===store))&&active(p.data()));
+      check(owner||user.role==="admin"||head.userId===uid,"access");
+    }
     if(old.exists){
       check(JSON.stringify(old.get("serials"))===JSON.stringify(ids),"stale");
       return {ok:true};
@@ -267,9 +289,9 @@ exports.branchDesk=onCall(async({auth,data})=>{
     for(const key of holds)tx.delete(ref("serial_holds").doc(key));
     for(const u of units){
       let a=u.data();
-      if(kind==="PURCHASE"){
+      if(registering){
         check(!a,"duplicate");
-        a={product,name:p.get("name"),store,purchase:invoice,purchaseNumber:head.invoiceNumber||invoice,state:"IN"};
+        a={product,name:p.get("name"),store,purchase:inventory?null:invoice,purchaseNumber:inventory?"":head.invoiceNumber||invoice,state:"IN"};
       }else{
         check(a&&a.product===product&&a.store===store&&a.changed<=Math.max(time,movement.createdAt||0),"serial");
         if(kind==="SALE"){
@@ -280,15 +302,18 @@ exports.branchDesk=onCall(async({auth,data})=>{
         }else if(kind==="SALES_RETURN"){
           check(a.state==="SOLD"&&a.sale===head.referenceInvoiceId&&a.customerId===(head.partnerId||null),"source");
           Object.assign(a,{state:"IN",sale:null,saleNumber:null,until:0,customer:"",customerId:null});
+        }else if(inventory){
+          check(a.state==="IN"&&!a.hold,"duplicate");
+          a.state=kind==="DISPOSAL"?"DISPOSED":"MISSING";
         }else{
-          check(a.state==="IN"&&a.purchase===head.referenceInvoiceId,"source");
+          check(a.state==="IN"&&a.purchase&&a.purchase===head.referenceInvoiceId,"source");
           a.state="RETURNED";
         }
       }
       a.changed=Math.max(a.changed||0,time);
       event(tx,u.ref,a,uid,kind,head.invoiceNumber||invoice,time);
     }
-    if(kind==="PURCHASE"){
+    if(registering){
       tx.set(tracked(c,product),{enabled:true});
       tx.update(p.ref,{serialTracking:true,serverUpdatedAt:admin.firestore.FieldValue.serverTimestamp()});
       tx.set(ref("sync_beacons").doc("master"),{productsVer:admin.firestore.FieldValue.increment(1),
