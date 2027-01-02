@@ -29,3 +29,4 @@ exports.requestCompanyDeletion = require("./src/companyDeletion").requestCompany
 exports.processCompanyDeletions = require("./src/companyDeletion").processCompanyDeletions;
 exports.saleApproval = require("./src/saleApproval").saleApproval;
 exports.settleVoucher = require("./src/settleVoucher").settleVoucher;
+exports.settleFiscalYear = require("./src/annualSettlement").settleFiscalYear;
