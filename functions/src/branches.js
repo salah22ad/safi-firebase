@@ -51,7 +51,7 @@ exports.branchDesk=onCall(async({auth,data})=>{
     const [org,member,settings]=await tx.getAll(c,ref("members").doc(uid),config(c));
     const user=member.data(),owner=org.get("ownerUid")===uid&&user?.role==="owner";
     check(org.exists&&!org.get("isDeleted")&&user?.isActive===true&&!user.isDeleted&&
-      (action==="scope"||owner||user.role==="admin"||user.permissions?.canAccessInventory===true||(["reserve","release"].includes(action)&&user.permissions?.canOpenPOS===true)),"access");
+      (action==="scope"||owner||user.role==="admin"||user.permissions?.canAccessInventory===true||(["reserve","release","finish"].includes(action)&&user.permissions?.canOpenPOS===true)),"access");
     const cfg=settings.data()||{names:{main:"الرئيسي"},members:{},boxes:{},warehouses:{},revision:0};
     const home=branch(cfg,"members",uid);
     const visible=store=>owner||branch(cfg,"warehouses",store)===home;
@@ -59,13 +59,53 @@ exports.branchDesk=onCall(async({auth,data})=>{
     const all=async group=>(await tx.get(ref(group))).docs.filter(d=>active(d.data()));
     if(action==="scope"){
       const result={branch:home,revision:cfg.revision,global:owner};
+      if(owner)result.assignments={warehouses:cfg.warehouses,boxes:cfg.boxes};
       for(const group of ["warehouses","boxes"]){
         result[group]=(await all(group)).filter(d=>owner||branch(cfg,group,d.id)===home).map(d=>d.id);
       }
       return result;
     }
+    if(action==="finish"){
+      check(valid(data.line));
+      const hold=ref("serial_holds").doc(data.line);
+      const reservation=(await tx.get(hold)).data();
+      if(!reservation)return {finished:true};
+      const {invoice,product,ids,store,days=0}=reservation;
+      check(reservation.uid===uid&&permitted(store),"access");
+      const head=(await tx.get(ref("sales").doc(invoice))).data();
+      if(!head||head.status!=="POSTED")return {finished:false};
+      const item=head.items?.find(i=>i.id===data.line);
+      check(active(head)&&head.type==="SALES"&&item?.productId===product&&
+        Math.abs(item.quantity*(item.conversionFactor||1)-ids.length)<0.000001,"source");
+      const movements=await tx.get(ref("stock_movements").where("referenceId","==",invoice));
+      let move;
+      for(const d of movements.docs){
+        const m=d.data();
+        if(active(m)&&m.storeId===store&&m.movementType==="SALE"&&m.productId===product&&
+          m.quantityOut===ids.length&&!(await tx.get(ref("serial_bindings").doc(d.id))).exists){
+          move=d;
+          break;
+        }
+      }
+      if(!move)return {finished:false};
+      const time=move.get("movementDate");
+      check(Number.isSafeInteger(time)&&time>0);
+      const customer=valid(head.partnerId)?(await tx.get(ref("contacts").doc(head.partnerId))).get("name")||"":"";
+      const units=await tx.getAll(...ids.map(id=>unit(c,id)));
+      for(const u of units){
+        const a=u.data();
+        check(a?.hold===data.line&&a.state==="IN"&&a.product===product&&a.store===store,"duplicate");
+        event(tx,u.ref,{...a,hold:null,state:"SOLD",sale:invoice,saleNumber:head.invoiceNumber||invoice,
+          customer,customerId:head.partnerId||null,changed:Math.max(a.changed,time),
+          until:days?time+86400000*days:0},uid,"SALE",head.invoiceNumber||invoice,time);
+      }
+      tx.create(ref("serial_bindings").doc(move.id),{serials:ids,invoice,store,product,kind:"SALE",actor:uid,time});
+      tx.delete(hold);
+      return {finished:true};
+    }
     if(["reserve","release"].includes(action)){
-      const {product,invoice,line}=data;
+      const {product,invoice,line,days=0}=data;
+      check(Number.isInteger(days)&&days>=0&&days<=3650);
       check([product,invoice,line].every(valid));
       check(owner||user.role==="admin"||user.permissions?.canOpenPOS===true,"access");
       const hold=ref("serial_holds").doc(line);
@@ -85,7 +125,7 @@ exports.branchDesk=onCall(async({auth,data})=>{
         tx.update(u.ref,{hold:release?null:line});
       }
       if(release)tx.delete(hold);
-      else tx.set(hold,{uid,invoice,product,ids,store});
+      else tx.set(hold,{uid,invoice,product,ids,store,days});
       return {store};
     }
     if(action==="list"){
@@ -205,7 +245,7 @@ exports.branchDesk=onCall(async({auth,data})=>{
     }
 
     let customer="";
-    if(kind==="SALE"&&valid(head.partnerId))customer=(await tx.get(ref("partners").doc(head.partnerId))).get("name")||"";
+    if(kind==="SALE"&&valid(head.partnerId))customer=(await tx.get(ref("contacts").doc(head.partnerId))).get("name")||"";
     for(const key of holds)tx.delete(ref("serial_holds").doc(key));
     for(const u of units){
       let a=u.data();

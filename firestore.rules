@@ -66,6 +66,22 @@ service cloud.firestore {
 
     // الشركات المعزولة
     match /companies/{companyId} {
+      function branchConfig() {
+        return /databases/$(database)/documents/companies/$(companyId)/branch_config/current;
+      }
+      function unrestrictedBranch() {
+        return !exists(branchConfig()) ||
+          get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid;
+      }
+      function assignedBranch() {
+        return get(branchConfig()).data.members.get(request.auth.uid, 'main');
+      }
+      function branchDoc(row) {
+        return unrestrictedBranch() || row.branchId == assignedBranch();
+      }
+      function assignedResource(group,id) {
+        return unrestrictedBranch() || get(branchConfig()).data[group].get(id,'main') == assignedBranch();
+      }
       function unlocked(doc, field) {
         let period = /databases/$(database)/documents/companies/$(companyId)/periods/current;
         return !exists(period) || get(period).data.until == 0 ||
@@ -114,7 +130,7 @@ service cloud.firestore {
       }
       match /warehouses/{id} {
         allow create: if creatingOwner(companyId);
-        allow read, write: if isActiveMember(companyId);
+        allow read, write: if isActiveMember(companyId) && assignedResource('warehouses',id);
       }
       match /currencies/{id} {
         allow create: if creatingOwner(companyId);
@@ -122,11 +138,11 @@ service cloud.firestore {
         allow write: if isOwnerOrAdmin(companyId);
       }
       match /boxes/{id} {
-        allow read: if isActiveMember(companyId)
+        allow read: if isActiveMember(companyId) && assignedResource('boxes',id)
           && (!requiresDrawer(companyId)
               || (id == 'cashier_' + request.auth.uid
                   && memberDoc(companyId).data.defaultBoxId == id));
-        allow write: if isOwnerOrAdmin(companyId);
+        allow write: if isOwnerOrAdmin(companyId) && assignedResource('boxes',id);
       }
       match /accounts/{id} {
         allow read, write: if isActiveMember(companyId);
@@ -152,34 +168,39 @@ service cloud.firestore {
         allow read, write: if isActiveMember(companyId);
       }
       match /sales/{id} {
-        allow read: if isActiveMember(companyId);
-        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
-        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
-        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
+        allow get: if isActiveMember(companyId) && (resource == null || branchDoc(resource.data));
+        allow list: if isActiveMember(companyId) && branchDoc(resource.data);
+        allow create: if branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if branchDoc(resource.data) && branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if branchDoc(resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /purchases/{id} {
-        allow read: if isActiveMember(companyId);
-        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
-        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
-        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
+        allow get: if isActiveMember(companyId) && (resource == null || branchDoc(resource.data));
+        allow list: if isActiveMember(companyId) && branchDoc(resource.data);
+        allow create: if branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if branchDoc(resource.data) && branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if branchDoc(resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /returns/{id} {
-        allow read: if isActiveMember(companyId);
-        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
-        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
-        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
+        allow get: if isActiveMember(companyId) && (resource == null || branchDoc(resource.data));
+        allow list: if isActiveMember(companyId) && branchDoc(resource.data);
+        allow create: if branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if branchDoc(resource.data) && branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if branchDoc(resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /vouchers/{id} {
-        allow read: if isActiveMember(companyId);
-        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'date');
-        allow update: if isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
-        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'date');
+        allow get: if isActiveMember(companyId) && (resource == null || branchDoc(resource.data));
+        allow list: if isActiveMember(companyId) && branchDoc(resource.data);
+        allow create: if branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow update: if branchDoc(resource.data) && branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
+        allow delete: if branchDoc(resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date');
       }
       match /stock_movements/{id} {
-        allow read: if isActiveMember(companyId);
-        allow create: if isActiveMember(companyId) && unlocked(request.resource.data,'movementDate');
-        allow update: if isActiveMember(companyId) && unlocked(resource.data,'movementDate') && unlocked(request.resource.data,'movementDate');
-        allow delete: if isActiveMember(companyId) && unlocked(resource.data,'movementDate');
+        allow get: if isActiveMember(companyId) && (resource == null || branchDoc(resource.data));
+        allow list: if isActiveMember(companyId) && branchDoc(resource.data);
+        allow create: if branchDoc(request.resource.data) && assignedResource('warehouses',request.resource.data.storeId) && isActiveMember(companyId) && unlocked(request.resource.data,'movementDate');
+        allow update: if branchDoc(resource.data) && branchDoc(request.resource.data) && assignedResource('warehouses',request.resource.data.storeId) && isActiveMember(companyId) && unlocked(resource.data,'movementDate') && unlocked(request.resource.data,'movementDate');
+        allow delete: if branchDoc(resource.data) && isActiveMember(companyId) && unlocked(resource.data,'movementDate');
       }
       match /shifts/{id} {
         function supervisor() {
@@ -296,8 +317,9 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/companies/$(companyId)/payroll_shift_locks/$(kind + '_' + data.referenceId)));
       }
       match /journal_entries/{entryId} {
-        allow read: if isActiveMember(companyId);
-        allow create: if !entryId.matches("(payroll|asset)_.*") && isActiveMember(companyId) && unlocked(request.resource.data,'entryDate')
+        allow get: if isActiveMember(companyId) && (resource == null || branchDoc(resource.data));
+        allow list: if isActiveMember(companyId) && branchDoc(resource.data);
+        allow create: if branchDoc(request.resource.data) && !entryId.matches("(payroll|asset)_.*") && isActiveMember(companyId) && unlocked(request.resource.data,'entryDate')
           && transferAllowed(request.resource.data)
           && !(request.resource.data.get('referenceType','') in ['ASSET_DEPRECIATION','PAYROLL_ACCRUAL','PAYROLL_PAYMENT'])
           && (request.resource.data.get('referenceType','') != 'REVERSAL'
