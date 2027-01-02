@@ -1,0 +1,65 @@
+const test=require("node:test"),assert=require("node:assert/strict"),admin=require("firebase-admin");
+test("branch assignment, stock conservation, serial contention and warranty",async t=>{
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST||"",/^127\.0\.0\.1:\d+$/);
+  process.env.GCLOUD_PROJECT="demo-branches";
+  const {branchDesk,transferStock}=require("../index");
+  t.after(()=>admin.app().delete());
+  const c=admin.firestore().collection("companies").doc(),companyId=c.id;
+  const put=(path,body)=>admin.firestore().doc(c.path+"/"+path).set(body);
+  const run=(action,body={},uid="u")=>branchDesk.run({auth:{uid,token:{companyId}},data:{companyId,action,...body}});
+  await c.set({ownerUid:"u"});
+  await put("members/u",{role:"owner",isActive:true});
+  await put("members/e",{role:"admin",isActive:true});
+  await put("warehouses/a",{name:"A"});
+  await put("warehouses/b",{name:"B",branchId:"secondary"});
+  await put("boxes/box",{name:"drawer"});
+  await put("products/p",{name:"Phone",costPrice:2,stockByStore:{a:1,b:0}});
+  const save={name:"South",resources:[{group:"warehouses",id:"b"},{group:"boxes",id:"box"}],revision:0};
+  await assert.rejects(run("save",save,"e"));
+  await run("save",save);
+  await assert.rejects(run("save",save));
+  assert.equal((await run("list",{},"e")).branches.length,1);
+  assert.deepEqual((await run("scope",{},"e")).warehouses,["a"]);
+  assert.deepEqual((await run("scope",{},"e")).boxes,[]);
+  async function move(id,group,kind,storeId,referenceInvoiceId=null){
+    await put(group+"/"+id,{type:kind==="SALE"?"SALES":kind,netAmount:5,status:"POSTED",referenceInvoiceId,
+      items:[{productId:"p",storeId}]});
+    const incoming=["PURCHASE","SALES_RETURN"].includes(kind);
+    await put("stock_movements/"+id,{productId:"p",movementType:kind,storeId,referenceId:id,
+      movementDate:Date.now(),quantityIn:incoming?1:0,quantityOut:incoming?0:1});
+  }
+  const bind=id=>run("bind",{id,serials:"sn-1",days:365});
+  await move("buy","purchases","PURCHASE","a");
+  await bind("buy");
+  const transfer=(serials,uid="u")=>transferStock.run({auth:{uid,token:{}},data:{companyId,serials,from:"a",to:"b",requestId:"request",quantity:1,expected:1,productId:"p"}});
+  await assert.rejects(transfer(""));
+  await assert.rejects(transfer("SN-1","e"));
+  await transfer("SN-1");
+  await transfer("SN-1");
+  await assert.rejects(run("lookup",{serials:"sn-1"},"e"));
+  const reservation={product:"p",invoice:"a1",line:"line",qty:1,serials:"SN-1"};
+  await run("reserve",reservation);
+  await assert.rejects(run("reserve",{...reservation,invoice:"a2",line:"other"}));
+  await run("release",reservation);
+  await run("reserve",reservation);
+  await move("a1","sales","SALE","b");
+  await move("a2","sales","SALE","b");
+  const results=await Promise.allSettled([bind("a1"),bind("a2")]);
+  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+  const row=await run("lookup",{serials:"sn-1"});
+  assert.ok(row.until>Date.now());
+  assert.equal(row.store,"B");
+  await move("bad","returns","SALES_RETURN","b","wrong");
+  await assert.rejects(bind("bad"));
+  await move("good","returns","SALES_RETURN","b",row.sale);
+  await bind("good");
+  assert.equal((await run("lookup",{serials:"sn-1"})).state,"IN");
+  const report=await run("compare");
+  assert.equal(report.rows.reduce((a,r)=>a+r.incoming-r.outgoing,0),0);
+  assert.equal((await run("moves",{},"e")).rows.length,1);
+  await move("supplier","returns","PURCHASE_RETURN","b","buy");
+  await bind("supplier");
+  assert.equal((await run("lookup",{serials:"sn-1"})).state,"RETURNED");
+  await assert.rejects(run("reserve",reservation));
+  await assert.rejects(run("compare",{},"e"));
+});

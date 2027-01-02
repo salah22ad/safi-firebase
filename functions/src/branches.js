@@ -1,0 +1,242 @@
+const {onCall,HttpsError}=require("firebase-functions/v2/https");
+const admin=require("firebase-admin");
+const db=admin.firestore();
+function check(ok,reason="invalid"){
+  if(!ok)throw new HttpsError(reason==="access"?"permission-denied":"failed-precondition",reason);
+}
+const valid=s=>typeof s==="string"&&/^[\w-]{1,150}$/.test(s)&&!Object.hasOwn(Object.prototype,s);
+const active=a=>a&&!a.isDeleted&&a.isActive!==false;
+const config=c=>c.collection("branch_config").doc("current");
+function branch(conf,group,id){return conf?.[group]?.[id]||"main";}
+function codes(text){
+  check(typeof text==="string"&&text.length<15000);
+  const ids=text.trim().toUpperCase().split(/[\s,،]+/).filter(Boolean);
+  check(ids.length<=150&&ids.every(x=>/^[A-Z0-9_.:-]{1,80}$/.test(x))&&new Set(ids).size===ids.length,"serial");
+  return ids;
+}
+const unit=(c,id)=>c.collection("serial_units").doc("sn_"+id);
+const tracked=(c,id)=>c.collection("serial_products").doc(id);
+function event(tx,ref,row,actor,kind,source,time){
+  tx.set(ref,row);
+  tx.create(ref.collection("events").doc(),{kind,source,time,store:row.store,actor});
+}
+exports.transfer=async(tx,c,auth,data)=>{
+  const {from,to,productId,quantity,requestId}=data;
+  const conf=(await tx.get(config(c))).data();
+  const fromBranch=branch(conf,"warehouses",from),toBranch=branch(conf,"warehouses",to);
+  if(conf){
+    const owner=(await tx.get(c)).get("ownerUid")===auth.uid;
+    check(owner||[fromBranch,toBranch].every(b=>b===branch(conf,"members",auth.uid)),"access");
+  }
+  const ids=codes(data.serials||"");
+  const enabled=(await tx.get(tracked(c,productId))).exists;
+  check(enabled?ids.length===quantity:!ids.length,"serial");
+  if(ids.length){
+    const rows=await tx.getAll(...ids.map(id=>unit(c,id)));
+    for(const row of rows){
+      const a=row.data();
+      check(!a?.hold&&a?.store===from&&a.product===productId&&a.state==="IN","serial");
+      event(tx,row.ref,{...a,store:to,changed:Date.now()},auth.uid,"TRANSFER",requestId,Date.now());
+    }
+  }
+  return {fromBranch,toBranch,serials:ids};
+};
+exports.codes=codes;
+exports.branchDesk=onCall(async({auth,data})=>{
+  const {companyId,action}=data||{};
+  check(auth&&valid(companyId)&&(!auth.token.companyId||auth.token.companyId===companyId),"access");
+  const c=db.collection("companies").doc(companyId),uid=auth.uid;
+  const ref=group=>c.collection(group);
+  return db.runTransaction(async tx=>{
+    const [org,member,settings]=await tx.getAll(c,ref("members").doc(uid),config(c));
+    const user=member.data(),owner=org.get("ownerUid")===uid&&user?.role==="owner";
+    check(org.exists&&!org.get("isDeleted")&&user?.isActive===true&&!user.isDeleted&&
+      (action==="scope"||owner||user.role==="admin"||user.permissions?.canAccessInventory===true||(["reserve","release"].includes(action)&&user.permissions?.canOpenPOS===true)),"access");
+    const cfg=settings.data()||{names:{main:"الرئيسي"},members:{},boxes:{},warehouses:{},revision:0};
+    const home=branch(cfg,"members",uid);
+    const visible=store=>owner||branch(cfg,"warehouses",store)===home;
+    const permitted=store=>visible(store)&&(owner||!user.defaultStoreId||user.defaultStoreId===store);
+    const all=async group=>(await tx.get(ref(group))).docs.filter(d=>active(d.data()));
+    if(action==="scope"){
+      const result={branch:home,revision:cfg.revision,global:owner};
+      for(const group of ["warehouses","boxes"]){
+        result[group]=(await all(group)).filter(d=>owner||branch(cfg,group,d.id)===home).map(d=>d.id);
+      }
+      return result;
+    }
+    if(["reserve","release"].includes(action)){
+      const {product,invoice,line}=data;
+      check([product,invoice,line].every(valid));
+      check(owner||user.role==="admin"||user.permissions?.canOpenPOS===true,"access");
+      const hold=ref("serial_holds").doc(line);
+      const previous=(await tx.get(hold)).data();
+      const ids=codes(data.serials);
+      check(ids.length>0&&ids.length===data.qty,"serial");
+      if(previous)check(previous.uid===uid&&previous.invoice===invoice&&previous.product===product&&
+        JSON.stringify(ids)===JSON.stringify(previous.ids),"duplicate");
+      const units=await tx.getAll(...ids.map(i=>unit(c,i)));
+      const store=units[0].get("store");
+      check(store&&permitted(store),"access");
+      const release=action==="release";
+      if(release)check(previous&&!(await tx.get(ref("sales").doc(invoice))).exists,"stale");
+      for(const u of units){
+        const a=u.data();
+        check(a?.product===product&&a.store===store&&a.state==="IN"&&(!a.hold||a.hold===line),"duplicate");
+        tx.update(u.ref,{hold:release?null:line});
+      }
+      if(release)tx.delete(hold);
+      else tx.set(hold,{uid,invoice,product,ids,store});
+      return {store};
+    }
+    if(action==="list"){
+      const branches=Object.entries(cfg.names).filter(([id])=>owner||id===home).map(([id,name])=>({id,name}));
+      const resources=[];
+      if(owner)for(const group of ["warehouses","boxes","members"]){
+        for(const d of await all(group)){
+          if(group==="members"&&d.id===uid)continue;
+          resources.push({group,id:d.id,name:d.get("name")||d.get("displayName")||d.get("email")||d.id,branch:branch(cfg,group,d.id)});
+        }
+      }
+      return {owner,branches,resources,revision:cfg.revision};
+    }
+    if(action==="save"){
+      check(owner,"access");
+      check(data.revision===cfg.revision,"stale");
+      const name=String(data.name||"").trim();
+      const id=data.branch||ref("branch_history").doc().id;
+      check(valid(id)&&(!data.branch||cfg.names[id])&&name&&name.length<=64&&
+        !Object.entries(cfg.names).some(([key,n])=>key!==id&&n===name));
+      cfg.names[id]=name;
+      check(Array.isArray(data.resources)&&data.resources.length<=300);
+      for(const r of data.resources){
+        check(["members","warehouses","boxes"].includes(r.group)&&valid(r.id)&&
+          !(r.group==="members"&&r.id===uid)&&active((await tx.get(ref(r.group).doc(r.id))).data()));
+        cfg[r.group][r.id]=id;
+      }
+      for(const m of await all("members")){
+        if(m.id===uid)continue;
+        const b=branch(cfg,"members",m.id);
+        if(m.get("defaultStoreId"))check(branch(cfg,"warehouses",m.get("defaultStoreId"))===b,"assignment");
+        if(m.get("defaultBoxId"))check(branch(cfg,"boxes",m.get("defaultBoxId"))===b,"assignment");
+      }
+      cfg.revision++;
+      tx.set(config(c),cfg);
+      tx.set(ref("sync_beacons").doc("master"),{branchRevision:cfg.revision,
+        masterVer:admin.firestore.FieldValue.increment(1),serverUpdatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+      tx.create(ref("branch_history").doc(),{id,name,actor:uid,time:Date.now(),resources:data.resources,revision:cfg.revision});
+      return {ok:true};
+    }
+    if(action==="compare"){
+      check(owner,"access");
+      const totals=new Map(Object.entries(cfg.names).map(([id,name])=>[id,{name,sales:0,buy:0,incoming:0,outgoing:0}]));
+      for(const d of await all("stock_movements")){
+        const m=d.data(),row=totals.get(m.assignedBranch||branch(cfg,"warehouses",m.storeId));
+        if(m.movementType==="TRANSFER_IN")row.incoming+=m.quantityIn;
+        if(m.movementType==="TRANSFER_OUT")row.outgoing+=m.quantityOut;
+      }
+      let unmatched=0;
+      for(const group of ["sales","purchases","returns"])for(const d of await all(group)){
+        const h=d.data();
+        if(h.status!=="POSTED")continue;
+        const branches=new Set((h.items||[]).filter(i=>i.storeId).map(i=>branch(cfg,"warehouses",i.storeId)));
+        if(h.boxId)branches.add(branch(cfg,"boxes",h.boxId));
+        if(branches.size!==1||!Number.isFinite(h.netAmount)){unmatched++;continue;}
+        const row=totals.get([...branches][0]);
+        row[h.type.startsWith("PURCHASE")?"buy":"sales"]+=h.netAmount*(h.type.endsWith("_RETURN")?-1:1);
+      }
+      for(const row of totals.values()){
+        for(const k of ["sales","buy"])row[k]=Math.round(row[k]*100)/100;
+      }
+      return {rows:[...totals.values()],unmatched};
+    }
+    if(action==="lookup"){
+      const ids=codes(data.serials);
+      check(ids.length===1,"serial");
+      const u=unit(c,ids[0]),a=(await tx.get(u)).data();
+      check(a&&permitted(a.store),"missing");
+      const store=(await tx.get(ref("warehouses").doc(a.store))).get("name");
+      const history=(await tx.get(u.collection("events").orderBy("time","desc").limit(100))).docs
+        .filter(d=>permitted(d.get("store"))).map(d=>({kind:d.get("kind"),source:d.get("source"),time:d.get("time")}));
+      return {name:a.name,state:a.state,store:store||a.store,until:a.until||0,history,
+        customer:owner||user.role==="admin"?a.customer||"":"",sale:a.saleNumber||"",purchase:owner?a.purchaseNumber:""};
+    }
+    check(["moves","bind"].includes(action));
+    const types={PURCHASE:"purchases",SALE:"sales",SALES_RETURN:"returns",PURCHASE_RETURN:"returns"};
+    if(action==="moves"){
+      const q=ref("stock_movements").orderBy("movementDate","desc").orderBy(admin.firestore.FieldPath.documentId());
+      const page=await tx.get((data.cursor?q.startAfter(data.cursor.time,data.cursor.id):q).limit(60));
+      const rows=[];
+      for(const d of page.docs){
+        const m=d.data();
+        if(!active(m)||!Object.hasOwn(types,m.movementType)||!permitted(m.storeId)||!valid(m.referenceId)||!valid(m.productId))continue;
+        const [h,p,s,b]=await tx.getAll(ref(types[m.movementType]).doc(m.referenceId),ref("products").doc(m.productId),
+          ref("warehouses").doc(m.storeId),ref("serial_bindings").doc(d.id));
+        if(h.get("status")!=="POSTED"||h.get("isDeleted")||!p.exists||!s.exists)continue;
+        const qty=m.quantityIn||m.quantityOut;
+        if(!Number.isInteger(qty)||qty<=0||qty>150)continue;
+        rows.push({id:d.id,product:m.productId,name:p.get("name"),store:s.get("name"),number:h.get("invoiceNumber")||m.referenceId,
+          kind:m.movementType,qty,serials:b.get("serials")||[]});
+      }
+      const last=page.docs.at(-1);
+      return {rows,cursor:page.size===60?{time:last.get("movementDate"),id:last.id}:null};
+    }
+    check(valid(data.id));
+    const movement=(await tx.get(ref("stock_movements").doc(data.id))).data();
+    check(active(movement)&&permitted(movement.storeId)&&valid(movement.productId)&&valid(movement.referenceId),"access");
+    const {movementType:kind,storeId:store,productId:product,referenceId:invoice,movementDate:time}=movement;
+    check(Object.hasOwn(types,kind)&&Number.isSafeInteger(time));
+    const ids=codes(data.serials);
+    check(ids.length>0&&ids.length===(["PURCHASE","SALES_RETURN"].includes(kind)?movement.quantityIn:movement.quantityOut),"serial");
+    const binding=ref("serial_bindings").doc(data.id);
+    const [h,p,old,...units]=await tx.getAll(ref(types[kind]).doc(invoice),ref("products").doc(product),binding,...ids.map(id=>unit(c,id)));
+    const head=h.data();
+    check(active(head)&&head.status==="POSTED"&&head.type===(kind==="SALE"?"SALES":kind)&&
+      head.items?.some(i=>i.productId===product&&(!i.storeId||i.storeId===store))&&active(p.data()));
+    check(owner||user.role==="admin"||head.userId===uid,"access");
+    if(old.exists){
+      check(JSON.stringify(old.get("serials"))===JSON.stringify(ids),"stale");
+      return {ok:true};
+    }
+    const holds=new Set(units.map(u=>u.get("hold")).filter(Boolean));
+    for(const key of holds){
+      const reservation=ref("serial_holds").doc(key);
+      const a=(await tx.get(reservation)).data();
+      check(kind==="SALE"&&a?.invoice===invoice&&a.product===product&&a.ids.length===ids.length&&a.ids.every(i=>ids.includes(i)),"duplicate");
+    }
+
+    let customer="";
+    if(kind==="SALE"&&valid(head.partnerId))customer=(await tx.get(ref("partners").doc(head.partnerId))).get("name")||"";
+    for(const key of holds)tx.delete(ref("serial_holds").doc(key));
+    for(const u of units){
+      let a=u.data();
+      if(kind==="PURCHASE"){
+        check(!a,"duplicate");
+        a={product,name:p.get("name"),store,purchase:invoice,purchaseNumber:head.invoiceNumber||invoice,state:"IN"};
+      }else{
+        check(a&&a.product===product&&a.store===store&&a.changed<=Math.max(time,movement.createdAt||0),"serial");
+        if(kind==="SALE"){
+          check(a.state==="IN","duplicate");
+          check(Number.isInteger(data.days)&&data.days>=0&&data.days<=3650);
+          Object.assign(a,{state:"SOLD",hold:null,sale:invoice,saleNumber:head.invoiceNumber||invoice,customer,
+            customerId:head.partnerId||null,until:data.days?time+86400000*data.days:0});
+        }else if(kind==="SALES_RETURN"){
+          check(a.state==="SOLD"&&a.sale===head.referenceInvoiceId&&a.customerId===(head.partnerId||null),"source");
+          Object.assign(a,{state:"IN",sale:null,saleNumber:null,until:0,customer:"",customerId:null});
+        }else{
+          check(a.state==="IN"&&a.purchase===head.referenceInvoiceId,"source");
+          a.state="RETURNED";
+        }
+      }
+      a.changed=Math.max(a.changed||0,time);
+      event(tx,u.ref,a,uid,kind,head.invoiceNumber||invoice,time);
+    }
+    if(kind==="PURCHASE"){
+      tx.set(tracked(c,product),{enabled:true});
+      tx.update(p.ref,{serialTracking:true,serverUpdatedAt:admin.firestore.FieldValue.serverTimestamp()});
+      tx.set(ref("sync_beacons").doc("master"),{productsVer:admin.firestore.FieldValue.increment(1),
+        serverUpdatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    }
+    tx.create(binding,{serials:ids,invoice,store,product,kind,actor:uid,time});
+    return {ok:true};
+  });
+});

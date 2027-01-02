@@ -23,7 +23,7 @@ exports.transferStock=onCall(async ({auth,data})=>{
     const prior=(await tx.get(ref)).data();
     if(prior){
       requireThat(prior.actor===auth.uid && prior.from===from && prior.to===to &&
-        prior.productId===productId && prior.quantity===quantity,"already-exists");
+        prior.productId===productId && prior.quantity===quantity && JSON.stringify(prior.serials||[])===JSON.stringify(require("./branches").codes(data.serials||"")),"already-exists");
       return {id:requestId};
     }
     const now=Date.now(),year=new Date(now+10800000).getUTCFullYear();
@@ -32,7 +32,8 @@ exports.transferStock=onCall(async ({auth,data})=>{
       c.collection("warehouses").doc(to),c.collection("periods").doc("current"),c.collection("fiscal_years").doc(String(year)));
     requireThat(now>=(period.data()?.until||0) && fiscal.data()?.status!=="CLOSED");
     requireThat([p,src,dst].every(d=>d.exists && !d.get("isDeleted") && d.get("isActive")!==false));
-    requireThat((src.get("branchId")||"")===(dst.get("branchId")||""),"failed-precondition");
+    if((src.get("branchId")||"")!==(dst.get("branchId")||""))
+      requireThat((await tx.get(c.collection("branch_config").doc("current"))).exists);
     const {type,costPrice,stockByStore}=p.data();
     requireThat(type!=="SERVICE" && Number.isFinite(costPrice) && costPrice>=0 && stockByStore);
     let out=units(stockByStore[from]),into=units(stockByStore[to]??0),remaining=units(quantity);
@@ -51,6 +52,7 @@ exports.transferStock=onCall(async ({auth,data})=>{
       lots.set(key,(lots.get(key)||0)+delta);
     }
     requireThat(net===out);
+    const assignment=await require("./branches").transfer(tx,c,auth,data);
     const stamp=admin.firestore.FieldValue.serverTimestamp();
     let index=0;
     function pair(q,lot){
@@ -58,7 +60,7 @@ exports.transferStock=onCall(async ({auth,data})=>{
       out-=q; into+=q; remaining-=q;
       for(const incoming of [false,true]){
         const id="tr_"+requestId+"_"+index+(incoming?"_in":"_out");
-        tx.create(moves.doc(id),{id,productId,branchId:src.get("branchId")||null,referenceId:requestId,referenceType:"STOCK_TRANSFER",
+        tx.create(moves.doc(id),{id,productId,assignedBranch:incoming?assignment.toBranch:assignment.fromBranch,branchId:incoming?assignment.toBranch:assignment.fromBranch,referenceId:requestId,referenceType:"STOCK_TRANSFER",
           storeId:incoming?to:from,movementType:incoming?"TRANSFER_IN":"TRANSFER_OUT",
           quantityIn:incoming?q/10000:0,quantityOut:incoming?0:q/10000,unitCost:costPrice,
           balanceAfter:(incoming?into:out)/10000,movementDate:now,userId:auth.uid,
@@ -81,7 +83,7 @@ exports.transferStock=onCall(async ({auth,data})=>{
       pair(remaining,{});
     }
     tx.set(product,{stockByStore:{[from]:out/10000,[to]:into/10000},serverUpdatedAt:stamp},{merge:true});
-    tx.create(ref,{productId,from,to,quantity,actor:auth.uid,createdAt:stamp});
+    tx.create(ref,{...assignment,productId,from,to,quantity,actor:auth.uid,createdAt:stamp});
     tx.set(c.collection("sync_beacons").doc("master"),{stockVer:admin.firestore.FieldValue.increment(1),serverUpdatedAt:stamp},{merge:true});
     return {id:requestId};
   });

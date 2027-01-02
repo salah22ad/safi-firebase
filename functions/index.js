@@ -30,3 +30,4 @@ exports.processCompanyDeletions = require("./src/companyDeletion").processCompan
 exports.saleApproval = require("./src/saleApproval").saleApproval;
 exports.settleVoucher = require("./src/settleVoucher").settleVoucher;
 exports.settleFiscalYear = require("./src/annualSettlement").settleFiscalYear;
+exports.branchDesk=require("./src/branches").branchDesk;
