@@ -10,6 +10,10 @@ test("Android defaults, concurrent reads, public fields and store validation",as
   const [a,b]=await Promise.all([read(),read()]);
   assert.deepEqual(a,b);
   assert.equal(a.min_version,1);
+  assert.equal(a.uptodown_url,"https://com-hpp-accountantpro-accounting.uptodown.com/android");
+  await doc.set({...a,min_version:2,uptodown_url:""});
+  assert.equal((await read()).uptodown_url,a.uptodown_url);
+  assert.equal((await doc.get()).get("min_version"),2);
   assert.equal(a.pro_monthly_usd_cents,2999);
   await doc.update({min_version:9,private_value:"never",pro_monthly_usd_cents:1500,
     google_play_url:"https://play.google.com/store/apps/details?id=wrong",

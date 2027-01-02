@@ -4,7 +4,8 @@ const appId="com.hpp.safi.accounting";
 const initial={
   min_version:1,
   google_play_url:"https://play.google.com/store/apps/details?id="+appId,
-  uptodown_url:"",
+  uptodown_url:"https://com-hpp-accountantpro-accounting.uptodown.com/android",
+  store_revision:1,
   pro_monthly_usd_cents:2999,
   admob_banner_id:"",
   admob_rewarded_id:""
@@ -37,7 +38,20 @@ function project(d){
 async function readAndroidConfig(){
   const ref=admin.firestore().doc("appConfig/android");
   const snapshot=await ref.get();
-  if(snapshot.exists)return project(snapshot.data());
+  if(snapshot.exists){
+    // Upgrade the original empty store field without overwriting concurrent console edits.
+    if(snapshot.get("uptodown_url")===""&&snapshot.get("store_revision")===undefined){
+      return admin.firestore().runTransaction(async tx=>{
+        const current=(await tx.get(ref)).data();
+        if(current.uptodown_url===""&&current.store_revision===undefined){
+          current.uptodown_url=initial.uptodown_url;
+          tx.update(ref,{uptodown_url:current.uptodown_url,store_revision:1});
+        }
+        return project(current);
+      });
+    }
+    return project(snapshot.data());
+  }
   try{
     await ref.create(initial);
     return project(initial);
