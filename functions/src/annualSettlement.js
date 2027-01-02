@@ -109,7 +109,7 @@ exports.settleFiscalYear=onCall(async ({auth,data})=>{
           a.isLeaf===leaf&&a.isActive===true&&a.name===name,"accounts");
       }else{
         check(!byId.has(id),"accounts");
-        a={id,code,name,parentId:root.id,parentCode:parent,type,nature:"CREDIT",level:(root.level||1)+1,
+        a={id,code,name,parentId:root.id,parentCode:parent,type,nature:"CREDIT",level:leaf?4:3,
           isLeaf:leaf,isActive:true,isSystem:true,isDeleted:false,codeStatus:"CONFIRMED",
           createdAt:now,clientUpdatedAt:now,serverUpdatedAt:stamp};
         created.push(a);
