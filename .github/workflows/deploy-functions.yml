@@ -11,6 +11,7 @@ on:
         options:
           - functions
           - hosting
+          - rules
           - both
       specific_functions:
         description: 'أسماء الدوال مفصولة بفاصلة (اكتب all لرفع الكل)'
@@ -69,7 +70,9 @@ jobs:
           # عند push، اجعل الافتراضي 'all' (رفع كل الدوال)
           [ -z "$FUNCS" ] && FUNCS="all"
 
-          if [ "$TARGET" = "hosting" ]; then
+          if [ "$TARGET" = "rules" ]; then
+            DEPLOY_ARG="firestore:rules"
+          elif [ "$TARGET" = "hosting" ]; then
             DEPLOY_ARG="hosting"
           elif [ "$TARGET" = "functions" ]; then
             if [ "$FUNCS" = "all" ]; then
