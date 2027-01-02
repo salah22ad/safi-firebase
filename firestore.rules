@@ -148,7 +148,8 @@ service cloud.firestore {
         allow read, write: if isActiveMember(companyId);
       }
       match /products/{id} {
-        allow read, write: if isActiveMember(companyId);
+        allow read: if isActiveMember(companyId) && unrestrictedBranch();
+        allow write: if isActiveMember(companyId);
       }
       match /product_units/{id} {
         allow read, write: if isActiveMember(companyId);

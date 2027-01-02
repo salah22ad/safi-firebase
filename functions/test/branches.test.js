@@ -21,6 +21,7 @@ test("branch assignment, stock conservation, serial contention and warranty",asy
   assert.equal((await run("list",{},"e")).branches.length,1);
   assert.deepEqual((await run("scope",{},"e")).warehouses,["a"]);
   assert.deepEqual((await run("scope",{},"e")).boxes,[]);
+  assert.deepEqual((await run("catalog",{},"e")).rows[0].stockByStore,{a:1});
   async function move(id,group,kind,storeId,referenceInvoiceId=null){
     await put(group+"/"+id,{type:kind==="SALE"?"SALES":kind,netAmount:5,status:"POSTED",referenceInvoiceId,
       items:[{productId:"p",storeId}]});

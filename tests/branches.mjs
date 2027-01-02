@@ -19,6 +19,7 @@ try{
       await put(group+"/1",{branchId:"main"});
       await put(group+"/2",{branchId:"east"});
     }
+    await put("products/p",{stockByStore:{w:5,x:4}});
     await put("warehouses/w",{name:"East"});
     await put("warehouses/x",{name:"West"});
   });
@@ -32,6 +33,8 @@ try{
     await assertSucceeds(getDocs(collection(owner,root+group)));
     await assertFails(updateDoc(doc(employee,root+group+"/1"),{branchId:"east"}));
   }
+  await assertFails(getDoc(doc(employee,root+"products/p")));
+  await assertSucceeds(getDoc(doc(owner,root+"products/p")));
   await assertFails(getDoc(doc(employee,root+"warehouses/x")));
   await assertSucceeds(getDoc(doc(employee,root+"warehouses/w")));
   await assertFails(setDoc(doc(employee,root+"stock_movements/3"),{branchId:"east",storeId:"x"}));

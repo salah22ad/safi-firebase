@@ -51,12 +51,30 @@ exports.branchDesk=onCall(async({auth,data})=>{
     const [org,member,settings]=await tx.getAll(c,ref("members").doc(uid),config(c));
     const user=member.data(),owner=org.get("ownerUid")===uid&&user?.role==="owner";
     check(org.exists&&!org.get("isDeleted")&&user?.isActive===true&&!user.isDeleted&&
-      (action==="scope"||owner||user.role==="admin"||user.permissions?.canAccessInventory===true||(["reserve","release","finish"].includes(action)&&user.permissions?.canOpenPOS===true)),"access");
+      (action==="scope"||action==="catalog"||owner||user.role==="admin"||user.permissions?.canAccessInventory===true||(["reserve","release","finish"].includes(action)&&user.permissions?.canOpenPOS===true)),"access");
     const cfg=settings.data()||{names:{main:"الرئيسي"},members:{},boxes:{},warehouses:{},revision:0};
     const home=branch(cfg,"members",uid);
     const visible=store=>owner||branch(cfg,"warehouses",store)===home;
     const permitted=store=>visible(store)&&(owner||!user.defaultStoreId||user.defaultStoreId===store);
     const all=async group=>(await tx.get(ref(group))).docs.filter(d=>active(d.data()));
+    if(action==="catalog"){
+      check(!data.after||valid(data.after));
+      const query=ref("products").orderBy(admin.firestore.FieldPath.documentId());
+      const docs=(await tx.get((data.after?query.startAfter(data.after):query).limit(100))).docs;
+      const rows=docs.map(d=>{
+        const p=d.data();
+        const row={id:d.id,updated:p.serverUpdatedAt?.toMillis?.()||0};
+        for(const field of ["name","barcode","type","description","imageMediaId","imageHash","costPrice",
+          "sellPriceRetail","sellPriceWholesale","taxPercent","unitName","categoryName","minStockAlert",
+          "minStockAlertUnitId","expiryDate","expiryWarningDays","defaultSupplierId","isActive","isDeleted",
+          "clientUpdatedAt","units","serialTracking"])if(p[field]!==undefined)row[field]=p[field];
+        if(p.defaultStoreId&&permitted(p.defaultStoreId))row.defaultStoreId=p.defaultStoreId;
+        if(p.stockByStore)row.stockByStore=Object.fromEntries(Object.entries(p.stockByStore).filter(([store])=>permitted(store)));
+        if(Array.isArray(p.stockBalances))row.stockBalances=p.stockBalances.filter(b=>b.storeId&&permitted(b.storeId));
+        return row;
+      });
+      return {rows,after:rows.length===100?docs.at(-1).id:null};
+    }
     if(action==="scope"){
       const result={branch:home,revision:cfg.revision,global:owner};
       if(owner)result.assignments={warehouses:cfg.warehouses,boxes:cfg.boxes};
