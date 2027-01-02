@@ -117,4 +117,18 @@ test("branch assignment, stock conservation, serial contention and warranty",asy
   assert.ok(restored.history.some(e=>e.kind==="OPENING"));
   await count("again","a",then+3);
   await assert.rejects(link("again","A1"));
+
+  const lost={product:"p",invoice:"lost",line:"lostLine",qty:1,serials:"A1"};
+  await run("reserve",lost);
+  const recover=(await run("lookup",{serials:"A1"})).recovery;
+  assert.ok(recover.version);
+  await assert.rejects(run("recover",recover,"e"));
+  await assert.rejects(run("recover",{...recover,version:"old"}));
+  await run("recover",recover);
+  await run("recover",recover);
+  await assert.rejects(run("reserve",lost));
+  await run("reserve",{...lost,invoice:"fresh",line:"freshLine"});
+  const fresh=(await run("lookup",{serials:"A1"})).recovery;
+  await put("sales/fresh",{status:"POSTED"});
+  await assert.rejects(run("recover",fresh));
 });

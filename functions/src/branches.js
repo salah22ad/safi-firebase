@@ -15,6 +15,7 @@ function codes(text){
   return ids;
 }
 const unit=(c,id)=>c.collection("serial_units").doc("sn_"+id);
+const holdVersion=rows=>rows.docs.map(d=>d.id+":"+d.updateTime.valueOf()).sort().join("|");
 const tracked=(c,id)=>c.collection("serial_products").doc(id);
 function event(tx,ref,row,actor,kind,source,time){
   tx.set(ref,row);
@@ -121,12 +122,41 @@ exports.branchDesk=onCall(async({auth,data})=>{
       tx.delete(hold);
       return {finished:true};
     }
+    if(action==="recover"){
+      check(owner,"access");
+      check(valid(data.invoice)&&valid(data.line));
+      const invoice=data.invoice;
+      const cancelled=ref("cancelled_serial_sales").doc(invoice);
+      const [sale,prior]=await tx.getAll(ref("sales").doc(invoice),cancelled);
+      check(!sale.exists,"stale");
+      if(prior.exists){
+        check(prior.get("line")===data.line&&prior.get("version")===data.version,"stale");
+        return {ok:true};
+      }
+      const holds=await tx.get(ref("serial_holds").where("invoice","==",invoice));
+      const selected=holds.docs.find(d=>d.id===data.line);
+      check(selected&&holdVersion(holds)===data.version,"stale");
+      const lines=holds.docs.flatMap(d=>d.get("ids").map(id=>({id,d})));
+      check(lines.length>0&&lines.length+holds.size<498,"serial");
+      const units=await tx.getAll(...lines.map(({id})=>unit(c,id)));
+      units.forEach((u,i)=>{
+        const d=lines[i].d;
+        check(u.get("hold")===d.id&&u.get("state")==="IN"&&u.get("product")===d.get("product")&&
+          u.get("store")===d.get("store"),"stale");
+        tx.update(u.ref,{hold:null});
+      });
+      for(const d of holds.docs)tx.delete(d.ref);
+      tx.create(cancelled,{actor:uid,time:admin.firestore.FieldValue.serverTimestamp(),line:data.line,
+        version:data.version,holds:holds.docs.map(d=>({line:d.id,...d.data()}))});
+      return {ok:true};
+    }
     if(["reserve","release"].includes(action)){
       const {product,invoice,line,days=0}=data;
       check(Number.isInteger(days)&&days>=0&&days<=3650);
       check([product,invoice,line].every(valid));
       check(owner||user.role==="admin"||user.permissions?.canOpenPOS===true,"access");
       const hold=ref("serial_holds").doc(line);
+      check(!(await tx.get(ref("cancelled_serial_sales").doc(invoice))).exists,"stale");
       const previous=(await tx.get(hold)).data();
       const ids=codes(data.serials);
       check(ids.length>0&&ids.length===data.qty,"serial");
@@ -215,7 +245,17 @@ exports.branchDesk=onCall(async({auth,data})=>{
       const store=(await tx.get(ref("warehouses").doc(a.store))).get("name");
       const history=(await tx.get(u.collection("events").orderBy("time","desc").limit(100))).docs
         .filter(d=>permitted(d.get("store"))).map(d=>({kind:d.get("kind")==="FOUND"&&!data.showFound?"COUNT_IN":d.get("kind"),source:d.get("source"),time:d.get("time")}));
-      return {name:a.name,state:a.state,store:store||a.store,until:a.until||0,history,
+      let recovery=null;
+      if(owner&&a.hold){
+        const h=await tx.get(ref("serial_holds").doc(a.hold));
+        if(h.exists&&!(await tx.get(ref("sales").doc(h.get("invoice")))).exists)
+        {
+          const holds=await tx.get(ref("serial_holds").where("invoice","==",h.get("invoice")));
+          recovery={line:h.id,invoice:h.get("invoice"),version:holdVersion(holds),
+            count:holds.docs.reduce((n,d)=>n+d.get("ids").length,0)};
+        }
+      }
+      return {recovery,name:a.name,state:a.state,store:store||a.store,until:a.until||0,history,
         customer:owner||user.role==="admin"?a.customer||"":"",sale:a.saleNumber||"",purchase:owner?a.purchaseNumber:""};
     }
     check(["moves","bind"].includes(action));

@@ -19,6 +19,7 @@ try{
       await put(group+"/1",{branchId:"main"});
       await put(group+"/2",{branchId:"east"});
     }
+    await put("cancelled_serial_sales/lost",{actor:"boss"});
     await put("products/p",{stockByStore:{w:5,x:4}});
     await put("warehouses/w",{name:"East"});
     await put("warehouses/x",{name:"West"});
@@ -38,5 +39,8 @@ try{
   await assertFails(getDoc(doc(employee,root+"warehouses/x")));
   await assertSucceeds(getDoc(doc(employee,root+"warehouses/w")));
   await assertFails(setDoc(doc(employee,root+"stock_movements/3"),{branchId:"east",storeId:"x"}));
+  await assertFails(setDoc(doc(owner,root+"sales/lost"),{branchId:"main",date:1}));
+  await assertFails(setDoc(doc(employee,root+"cancelled_serial_sales/other"),{}));
+  await assertSucceeds(setDoc(doc(employee,root+"sales/new"),{branchId:"east",date:1}));
   console.log("PASS branch access");
 }finally{await env.cleanup();}

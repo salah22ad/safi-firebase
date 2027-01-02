@@ -171,7 +171,8 @@ service cloud.firestore {
       match /sales/{id} {
         allow get: if isActiveMember(companyId) && (resource == null || branchDoc(resource.data));
         allow list: if isActiveMember(companyId) && branchDoc(resource.data);
-        allow create: if branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(request.resource.data,'date');
+        allow create: if branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(request.resource.data,'date')
+          && !exists(/databases/$(database)/documents/companies/$(companyId)/cancelled_serial_sales/$(id));
         allow update: if branchDoc(resource.data) && branchDoc(request.resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date') && unlocked(request.resource.data,'date');
         allow delete: if branchDoc(resource.data) && isActiveMember(companyId) && unlocked(resource.data,'date');
       }
