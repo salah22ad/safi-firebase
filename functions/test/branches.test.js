@@ -98,4 +98,23 @@ test("branch assignment, stock conservation, serial contention and warranty",asy
   await link("expiry_x","A2");
   assert.equal((await run("lookup",{serials:"A2"})).state,"DISPOSED");
   assert.equal((await run("moves",{inventorySerials:true})).rows.filter(r=>["COUNT_IN","COUNT_OUT","OPENING","DISPOSAL"].includes(r.kind)).length,4);
+
+  const missing=await run("lookup",{serials:"A1"});
+  const then=missing.history.find(e=>e.kind==="COUNT_OUT").time;
+  const count=(id,storeId,movementDate)=>put("stock_movements/"+id,{movementType:"ADJUSTMENT_IN",
+    referenceType:"STOCK_AUDIT",referenceId:id,productId:"p",storeId,quantityIn:1,quantityOut:0,movementDate});
+  await count("wrongStore","b",then+1);
+  await assert.rejects(link("wrongStore","A1"));
+  await count("early","a",then-1);
+  await assert.rejects(link("early","A1"));
+  await count("found","a",then+2);
+  await assert.rejects(link("found","A2"));
+  await link("found","A1");
+  await link("found","A1");
+  const restored=await run("lookup",{serials:"A1",showFound:true});
+  assert.equal(restored.state,"IN");
+  assert.equal(restored.history.filter(e=>e.kind==="FOUND").length,1);
+  assert.ok(restored.history.some(e=>e.kind==="OPENING"));
+  await count("again","a",then+3);
+  await assert.rejects(link("again","A1"));
 });

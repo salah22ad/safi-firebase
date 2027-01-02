@@ -214,7 +214,7 @@ exports.branchDesk=onCall(async({auth,data})=>{
       check(a&&permitted(a.store),"missing");
       const store=(await tx.get(ref("warehouses").doc(a.store))).get("name");
       const history=(await tx.get(u.collection("events").orderBy("time","desc").limit(100))).docs
-        .filter(d=>permitted(d.get("store"))).map(d=>({kind:d.get("kind"),source:d.get("source"),time:d.get("time")}));
+        .filter(d=>permitted(d.get("store"))).map(d=>({kind:d.get("kind")==="FOUND"&&!data.showFound?"COUNT_IN":d.get("kind"),source:d.get("source"),time:d.get("time")}));
       return {name:a.name,state:a.state,store:store||a.store,until:a.until||0,history,
         customer:owner||user.role==="admin"?a.customer||"":"",sale:a.saleNumber||"",purchase:owner?a.purchaseNumber:""};
     }
@@ -289,7 +289,11 @@ exports.branchDesk=onCall(async({auth,data})=>{
     for(const key of holds)tx.delete(ref("serial_holds").doc(key));
     for(const u of units){
       let a=u.data();
-      if(registering){
+      const found=kind==="COUNT_IN"&&a?.state==="MISSING";
+      if(found){
+        check(a.product===product&&a.store===store&&!a.hold&&time>a.changed,"serial");
+        a.state="IN";
+      }else if(registering){
         check(!a,"duplicate");
         a={product,name:p.get("name"),store,purchase:inventory?null:invoice,purchaseNumber:inventory?"":head.invoiceNumber||invoice,state:"IN"};
       }else{
@@ -311,7 +315,7 @@ exports.branchDesk=onCall(async({auth,data})=>{
         }
       }
       a.changed=Math.max(a.changed||0,time);
-      event(tx,u.ref,a,uid,kind,head.invoiceNumber||invoice,time);
+      event(tx,u.ref,a,uid,found?"FOUND":kind,head.invoiceNumber||invoice,time);
     }
     if(registering){
       tx.set(tracked(c,product),{enabled:true});
